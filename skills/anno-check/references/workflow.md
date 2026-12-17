@@ -1,0 +1,18 @@
+# Run and review protocol
+
+Start from a new directory for each run. Substitute the actual skill directory for SKILL. With a checked-out project, the same commands are available through python -m annocheck.
+
+~~~bash
+python "$SKILL/scripts/anno_check.py" run --ref ref.fa --gff input.gff3 \
+  --iso flnc.bam --rna leaf=leaf.bam --rna flower=flower.bam \
+  --novel --out audit
+python "$SKILL/scripts/anno_check.py" view --audit audit/audit.json --out local-view
+python "$SKILL/scripts/anno_check.py" apply --ref ref.fa --gff input.gff3 \
+  --audit audit/audit.json --decisions votes.tsv --out curated
+~~~
+
+Optional switches include --gsaman annotation.gff3.gsaman.GxfDb, --review-only, --region Chr2:10000-30000, --min-cds 150 and --flip-iso. Use the original FASTA and GFF3 for apply. Output final.gff3 preserves input models outside the edits. coding.cds.fa and coding.pep.fa contain only complete passing ORFs. Inspect qc.tsv for records excluded from those FASTA files. The minimum includes the stop codon.
+
+The decision TSV header uses run, id, decision, option, exons, CDS and notes, separated by tabs. Use the exported table. Option numbers are zero-based per locus. default follows that run's default. accept selects an index, keep suppresses a change, defer keeps it under review, and custom takes comma-separated 1-based closed intervals such as 200-311,509-780. A blank CDS for custom requests ORF prediction. Unlisted records follow the run defaults. A candidate with several isoforms can only select one model. Multi-transcript genes and unknown child features are protected. Edit complex annotations in the source editor, then create another audit.
+
+Keep the review HTML on the data owner's device. It contains evidence and identifiers. A cloud agent can work from an authorized audit bundle without access to raw reads. If that environment has no mounted files, prepare the local command and explain the missing input. No external service or hosted model is required for the deterministic pipeline.

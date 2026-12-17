@@ -1,0 +1,29 @@
+# Anno-check
+
+A Linux command line and an optional Codex skill for plant gene model review. Use matching nuclear reference FASTA, GFF3, indexed coordinate-sorted RNA-seq BAMs and an oriented FLNC BAM. The review page works offline. Labels are in Chinese. Python 3.11+ is required.
+
+~~~bash
+git clone https://github.com/Santiana123/Anno-check.git
+cd Anno-check
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+python tests/demo.py demo
+anno-check run --ref demo/ref.fa --gff demo/genes.gff3 \
+  --iso demo/iso.bam --rna leaf=demo/leaf.bam \
+  --rna flower=demo/flower.bam --novel --out example
+~~~
+
+The synthetic example has two automatic changes and one new candidate requiring review. For your own data, replace paths. Use --gsaman with a GXF SQLite database or exported GFF3, --region contig:start-end for a trial, --review-only for explicit approval, and --flip-iso for reversed FLNC orientation. Review junction counts, whole-chain support, actual CDS spanning molecules and endpoint support separately.
+
+Open example/review.html locally. 采用此方案 accepts a model, 保留原状 keeps the input, 待复核 defers, 导出复核表 exports a TSV. For custom exon edits use ascending genomic intervals on either strand, 1-based inclusive. Clear the CDS field for ORF prediction. Transfer the TSV back as decisions.tsv.
+
+~~~bash
+anno-check apply --ref demo/ref.fa --gff demo/genes.gff3 \
+  --audit example/audit.json --decisions decisions.tsv --out curated
+python install_skill.py
+~~~
+
+Use a separate output directory. Inspect final.gff3, operations.tsv, needs_review.tsv and qc.tsv. Original noncoding, short, complex or unsupported genes are preserved. Only complete passing models enter the coding FASTA files. New edits require at least 150 coding bases including stop by default. Rebuilt records use new child IDs and attributes. The current engine assumes standard nuclear genetic code, handles single-transcript edits and leaves complex models for external review. No accuracy claim is implied. Start with a small independently curated region.
+
+The skill installer copies the engine and instructions to your local Codex skills folder. In a new session invoke $anno-check with the paths of the input files or a completed audit directory. No model API key is needed by the CLI. Raw data and review artifacts stay local unless you share them.

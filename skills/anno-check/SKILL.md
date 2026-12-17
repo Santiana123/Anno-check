@@ -1,0 +1,24 @@
+---
+name: anno-check
+description: "Audit plant nuclear gene annotations (GFF3, GSAman GxfDb, RNA-seq and aligned Iso-Seq FLNC), inspect UTR and splice evidence, compare complete ORFs, prepare offline HTML review, and apply curated decisions. 用于植物基因结构注释矫正、BAM 证据可视化及人工复核。"
+---
+
+# Anno-check
+
+Use the user's language. Separate already accepted operations, proposals needing review, and unchanged models. Preserve the supplied reference and existing annotations.
+
+## Choose the starting point
+
+- For a run directory, inspect summary.json, qc.tsv, needs_review.tsv, candidates.tsv and junctions.tsv. Use review.html locally or rebuild it with the view command. No BAM is needed to interpret a completed audit. Read tabular evidence before making a recommendation.
+- For raw input, identify the reference FASTA, matching GFF3, coordinate-sorted/indexed RNA BAMs grouped by tissue and a stranded aligned FLNC BAM. GSAman exports or a read-only GxfDb are optional. Confirm the FLNC orientation convention if uncertain. Never infer transcript direction from unstranded short-read flags. Keep tissues separate. See [the run and review protocol](references/workflow.md).
+- For returned decisions, match the audit run ID and input hashes. Apply the chosen model or edited coordinates, preserving decisions about rejection or deferral. A complete review does not imply acceptance of every row. Do not substitute the longest model for a selected option.
+
+## Using the bundled entry point
+
+Invoke Python 3.11+ with the path to scripts/anno_check.py relative to this skill. The bundled copy runs on local or remote Linux. The standard-library view/apply routes work without pysam. For raw BAM runs use a Linux environment with numpy and pysam. A source checkout can use the installed anno-check command. When only a local review bundle is present, work from that bundle without starting a new alignment job.
+
+## Adjudication
+
+Compare RNA coverage continuity, competing junctions and tissue counts first. Use FLNC for complete chains, ends and long introns. Report the number actually spanning the CDS separately. Compare complete same-strand ORFs among plausible structures. Flag new overlaps, phase changes, ambiguous splice sites and any new ORF dependent on a single outlying molecule. Do not delete unsupported genes based on absent expression. Missing GSAman IDs do not authorize deletions.
+
+For ambiguous records give the gene, strand, coordinate of the disputed join, evidence counts, old and proposed CDS lengths and the remaining uncertainty. If asked to correct by hand, supply genomic exons in increasing order on either strand. Leave CDS blank for explicit longest-ORF recomputation or provide exact CDS subintervals. Check the new QC and distinguish preserved original anomalies from changed models. Do not publish sequencing data, identifiers or review files unless requested.
