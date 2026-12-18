@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "anno-check"
-version = "1.0.0"
+version = "1.1.0"
 description = "Offline plant annotation review from GFF3, RNA-seq and Iso-Seq alignments"
 readme = "README.md"
 requires-python = ">=3.11"

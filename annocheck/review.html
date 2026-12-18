@@ -1,14 +1,18 @@
 <!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Anno-check · 结构审核</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif;color:#163949;background:#f0f5f6;font-variant-numeric:tabular-nums}header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding:13px 22px;background:#123446;color:#fff}header b{font-size:20px}header span{color:#bcdfdd}.grow{flex:1}main{display:grid;grid-template-columns:252px minmax(0,1fr);height:calc(100vh - 65px)}aside{padding:14px;background:#fff;overflow:auto;border-right:1px solid #d7e3e4}aside>*{width:100%;margin-bottom:8px}section{overflow:auto;padding:16px 20px}article{padding:15px 18px;background:white;border-radius:10px;border:1px solid #dbe5e6;margin-bottom:12px}button,select,input{font:inherit;color:inherit;border-radius:6px;background:white;border:1px solid #ccdbdf;padding:6px 10px;min-width:0}button,select{cursor:pointer}header button{color:#174853}button:hover{background:#e2f5f1}.go,.go:hover{background:#007868;color:white;border-color:#007868}button:disabled{opacity:.45;cursor:default}#list button{border:0;border-bottom:1px solid #eef2f4;text-align:left;padding:10px 8px;width:100%;overflow-wrap:anywhere}small,.sub{color:#5e7781;font-size:12px}small{display:block}.go small{color:#d4f4ec}h2,h3,p{margin:0}h2{font-size:21px}h3{font-size:15px}#note{margin:9px 0}.pill{display:inline-block;border-radius:5px;padding:3px 9px;background:#e2f4ee;color:#066c60;font-weight:600}.warn{color:#97471e;background:#fff1e2}.row+ .row{margin-top:10px}#plot{width:100%;min-height:176px;display:block}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-size:13px}td,th{padding:7px 10px;border-bottom:1px solid #e4eded}td:first-child,th:first-child{text-align:left}th{background:#f1f6f6;font-weight:500}tr.active{background:#dbf2eb}tr[data-j]{cursor:pointer}tr[data-j]:hover{background:#e5f4f2}summary{cursor:pointer;color:#006c61}details{margin-top:10px}details input{width:100%;margin-bottom:6px;font:13px monospace}#memo{flex:1;min-width:130px}#pic{width:100%}#tip{color:#a04a1d}#cross{font-family:monospace}a{color:#067668}#message{background:#f9f0d7;color:#654719;padding:6px}#message:empty{display:none}@media(max-width:850px){main{grid-template-columns:1fr;height:auto}aside{max-height:200px}section{padding:8px}article{padding:10px}}
+
+#tiers{display:grid;gap:4px;margin:0 0 14px}#tiers[hidden]{display:none}#tiers button{display:flex;justify-content:space-between;align-items:center;padding:7px 9px;border-color:transparent;background:#f2f6f7;text-align:left}#tiers button[aria-pressed=true]{background:#123446;color:white}#tiers b{font-size:13px}#tiers button:hover{border-color:#39998b}
+#tiers button[data-tier=priority] b{color:#ae5017}#tiers button[aria-pressed=true] b{color:#b7eee6}#tierNote{font-size:13px;color:#536c78;margin:6px 0}#tierNote strong{color:#076e66}#list button:hover:not(.go){background:#f0f8f7}
+@media(max-width:850px){#tiers{grid-template-columns:1fr 1fr}aside{max-height:305px}}
 </style>
 <header><b>Anno-check</b><span id="name"></span><div class="grow"></div><span id="progress"></span><button id="import">导入决定</button><input type="file" id="file" hidden><button class="go" id="export">导出复核表</button></header><div id="message"></div>
-<main><aside><input id="query" placeholder="搜索基因、染色体或提示"><select id="kind"><option>全部操作</option></select><select id="filter"><option>全部状态</option><option>待人工复核</option><option>已采纳</option><option>有证据提示</option><option>已手动选择</option></select><div id="list"></div></aside>
-<section id="panel"><article><div class="row"><span class="sub" id="index"></span><h2 id="title"></h2><span id="status" class="pill"></span><div class="grow"></div><button id="prev">← 上一项</button><button id="next">下一项 →</button></div><p id="note"></p>
+<main><aside><div id="tiers" hidden></div><input id="query" placeholder="搜索基因、染色体或提示"><select id="kind"><option>全部操作</option></select><select id="filter"><option>全部状态</option><option>待人工复核</option><option>已采纳</option><option>有证据提示</option><option>已手动选择</option></select><div id="list"></div></aside>
+<section id="panel"><article><div class="row"><span class="sub" id="index"></span><h2 id="title"></h2><span id="status" class="pill"></span><div class="grow"></div><button id="prev">← 上一项</button><button id="next">下一项 →</button></div><div id="tierNote"></div><p id="note"></p>
 <nav><button class="go" id="accept">采用此方案</button><button id="keep">保留原状</button><button id="defer">待复核</button><button id="reset">恢复默认</button><input id="memo" placeholder="输入备注，可随表导出"></nav><small id="tip"></small></article>
 <article><div class="row"><h3 id="region"></h3><span id="cross"></span><div class="grow"></div><button id="minus">−</button><button id="plus">＋</button><button id="fit">全景</button><select id="options"></select></div><svg id="plot"></svg><small>粗块为 CDS，细块为 UTR，浅绿色标出当前 CDS。各组独立缩放，左侧为最高分箱均值。移动光标查看坐标，点击轨道以该点为中心放大。</small>
 <details id="manual"><summary>坐标与手工校正</summary>外显子（按基因组坐标升序，1 起始，含两端）<input id="exons">CDS（清空后可由 apply 重新预测最长完整读框）<input id="cds"><button id="custom">记录手工坐标</button> <span class="sub" id="customHint">导出表后由命令行核验，浏览器仅暂存坐标。</span></details></article>
-<article><div class="row"><h3>模型对照</h3><span class="sub" id="compare"></span></div><div class="scroll"><table><thead><tr><th>方案</th><th>外显子</th><th>CDS bp</th><th>峰内比例</th><th>整链</th><th>跨 CDS</th><th>左 / 右端</th><th>最弱连接</th><th>提示</th></tr></thead><tbody id="models"></tbody></table></div></article>
+<article><div class="row"><h3>模型对照</h3><span class="sub" id="compare"></span></div><div class="scroll"><table><thead><tr><th>方案</th><th>外显子</th><th>CDS bp</th><th>峰内比例</th><th>整链</th><th>跨 CDS</th><th title="同一长读到达模型两端，未计算时为横线">跨双端</th><th>左 / 右端</th><th>最弱连接</th><th>提示</th></tr></thead><tbody id="models"></tbody></table></div></article>
 <article><h3>RNA-Seq 精确跨接片段</h3><div class="scroll"><table id="edges"></table></div></article>
 <article id="snap"><div class="row"><h3>原始轨道截图</h3><button id="before">改前</button><button id="after">改后</button><a id="open" target="_blank">查看原图</a></div><p class="sub" id="legend"></p><img id="pic" loading="lazy"></article>
 <small id="foot"></small></section></main>
@@ -22,18 +26,47 @@ const current=t=>t.models[vote(t).option??t.pick??0]||t.models[0];
 function save(){try{localStorage.setItem(store,JSON.stringify(states))}catch{text('message','浏览器无法暂存，请导出复核表。')}}
 text('name',doc.name);document.title='Anno-check · '+doc.name;
 for(let k of new Set(items.map(kind)))el('option',k,$('kind'));
+const groups={all:'全部记录',priority:'优先人工复核',sample:'低优先级抽查',retain:'建议保留原状',auto:'自动采纳'};
+const tiered=items.some(t=>t.tier);
+let tier=tiered&&items.some(t=>t.tier=='priority'&&cmd(t)=='defer')?'priority':'all';
+function matches(t,k){return k=='all'||(k==t.tier&&cmd(t)==(k=='auto'?'auto':'defer'))}
+function queues(){
+ if(!tiered)return;
+ let box=$('tiers');box.hidden=false;box.replaceChildren();
+ for(let [key,label] of Object.entries(groups)){
+   let b=el('button',label,box);b.dataset.tier=key;b.setAttribute('aria-pressed',key==tier);
+   el('b',items.filter(t=>matches(t,key)).length,b);
+   b.onclick=()=>{tier=key;$('filter').selectedIndex=$('kind').selectedIndex=0;$('query').value='';refresh()}
+ }
+ el('small','分组显示尚未决定的记录。人工选择可在全部记录查看。',box)
+}
+function refresh(){list();if(visible.length)show(visible[0])}
 function list(){
+ queues();
  let q=$('query').value.toLowerCase(),f=$('filter').selectedIndex;
- visible=items.map((t,i)=>i).filter(i=>{let t=items[i];return [t.id,t.t.id,t.t.ch,t.note,...t.flags,...(current(t)?.issues||[]),vote(t).notes].join(' ').toLowerCase().includes(q)&&(!$('kind').selectedIndex||kind(t)==$('kind').value)&&[true,cmd(t)=='defer',['approved','accept','auto'].includes(cmd(t)),!!(t.flags.length||current(t)?.issues.length),!!vote(t).decision][f]});
+ visible=items.map((t,i)=>i).filter(i=>{let t=items[i];return matches(t,tier)&&[t.id,t.t.id,t.t.ch,t.note,...t.flags,...(current(t)?.issues||[]),vote(t).notes].join(' ').toLowerCase().includes(q)&&(!$('kind').selectedIndex||kind(t)==$('kind').value)&&[true,cmd(t)=='defer',['approved','accept','auto'].includes(cmd(t)),!!(t.flags.length||current(t)?.issues.length),!!vote(t).decision][f]});
  let l=$('list');l.replaceChildren();let pos=Math.max(0,visible.indexOf(idx)),start=Math.floor(pos/75)*75;
- text('progress',items.length+' 项 · 待复核 '+items.filter(t=>cmd(t)=='defer').length+' · 匹配 '+visible.length);
+ text('progress',items.length+' 项 · 全部未决 '+items.filter(t=>cmd(t)=='defer').length+' · 匹配 '+visible.length);
  if(start)el('button','↑ 前 75 项',l).onclick=()=>show(visible[start-1]);
  for(let i of visible.slice(start,start+75)){let t=items[i],b=el('button',t.id,l);el('small',kind(t)+' · '+status(t),b);if(i==idx)b.className='go';b.onclick=()=>show(i)}
  if(start+75<visible.length)el('button','↓ 后 75 项',l).onclick=()=>show(visible[start+75]);
- if(!visible.length)el('p','没有匹配项',l);
+ if(!visible.length){request++;el('p','没有匹配项，请切换分组或清空筛选。',l)}
  $('panel').hidden=!visible.length;
 }
-function show(i){
+let request=0;
+async function show(i){
+ const token=++request,t=items[i];
+ if(!t)return;
+ if(t.packed){
+  $('panel').hidden=true;
+  try{
+   const bytes=Uint8Array.from(atob(t.packed),c=>c.charCodeAt(0));
+   const content=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+   [t.models,t.tracks]=await new Response(content).json();delete t.packed
+  }catch{ text('message','无法解压本地轨道，请使用支持 DecompressionStream 的新版浏览器。');return }
+  if(token!=request)return
+ }
+
  idx=i;r=items[i];j=+(vote(r).option??r.pick??0);lo=r.lo;hi=r.hi;
  text('title',r.id);text('index',(i+1)+' / '+items.length);$('memo').value=vote(r).notes||'';
  $('options').replaceChildren();r.models.forEach((m,k)=>{el('option','#'+k+' · '+m.bp+' bp · '+m.origin,$('options')).value=k});
@@ -42,6 +75,7 @@ function show(i){
 }
 function render(){
  const u=r.models[j];$('options').value=j;text('status',status(r));$('status').className='pill'+(cmd(r)=='defer'?' warn':'');
+ let box=$('tierNote');box.replaceChildren();if(r.tier){el('strong','首选分组 · '+groups[r.tier],box);box.append('　'+r.routing)}
  text('note',[r.note||kind(r),...r.flags,...(u?.issues||[])].filter(Boolean).join(' · '));
  text('tip',doc.snapshot?'此页记录已完成的结果。改选只在本机暂存，可导出变更意见，原交付文件保持不变。':'左右键切换位点。改选后导出复核表，运行 apply 生成新的 GFF3。');
  $('accept').disabled=r.locked||!u||u.bp<doc.min_cds||!!u.blocked;$('custom').hidden=!!doc.snapshot||r.locked;
@@ -51,7 +85,7 @@ function render(){
  let b=$('models');b.replaceChildren();
  r.models.forEach((m,k)=>{let row=el('tr','',b);row.dataset.j=k;row.className=j==k?'active':'';row.onclick=()=>{j=k;render()};
  let counts=m.edges.map(z=>z[2]);
- for(let v of ['#'+k+' '+m.origin,m.e.length,m.bp,(m.peak*100).toFixed(1)+'%',m.full,m.span,m.left+' / '+m.right,counts.length?Math.min(...counts):'—',m.issues.join(' · ')||'通过'])el('td',v,row)});
+ for(let v of ['#'+k+' '+m.origin,m.e.length,m.bp,(m.peak*100).toFixed(1)+'%',m.full,m.span,m.both??"—",m.left+' / '+m.right,counts.length?Math.min(...counts):'—',m.issues.join(' · ')||'通过'])el('td',v,row)});
  let tab=$('edges');tab.replaceChildren();let head=el('tr','',tab);
  for(let v of ['左外显子末 → 右外显子首','片段数','竞争连接最高值',...doc.libs.slice(1)])el('th',v,head);
  for(let [x,y,...vals] of u?.edges||[]){let tr=el('tr','',tab);for(let v of [x+' → '+y,...vals])el('td',v,tr)}
@@ -88,7 +122,7 @@ function voteNow(d){
  states[r.id]=v;save();list();render();if(!visible.includes(idx)&&visible.length)show(visible[0])
 }
 for(let k of ['accept','keep','defer','custom'])$(k).onclick=()=>voteNow(k);
-$('reset').onclick=()=>{delete states[r.id];save();show(idx)};
+$('reset').onclick=()=>{delete states[r.id];save();list();if(visible.length)show(visible.includes(idx)?idx:visible[0])};
 $('memo').oninput=()=>{states[r.id]={...vote(r),notes:$('memo').value};save()};
 $('options').onchange=()=>{j=+$('options').value;render()};
 $('before').onclick=()=>photo(0);$('after').onclick=()=>photo(1);
@@ -99,7 +133,7 @@ function zoom(k,x=(hi+lo)/2){let w=Math.min(r.hi-r.lo,Math.max(80,Math.round((hi
 $('plus').onclick=()=>zoom(.5);$('minus').onclick=()=>zoom(2);$('fit').onclick=()=>zoom(1e6);
 const coord=e=>Math.round(lo+Math.max(0,Math.min(1,((e.clientX-$('plot').getBoundingClientRect().left)*1120/$('plot').clientWidth-108)/996))*(hi-lo));
 $('plot').onmousemove=e=>text('cross',coord(e).toLocaleString());$('plot').onclick=e=>zoom(.5,coord(e));
-$('filter').onchange=$('kind').onchange=$('query').oninput=()=>{list();if(visible.length)show(visible[0])};
+$('filter').onchange=$('kind').onchange=$('query').oninput=()=>{tier='all';refresh()};
 $('export').onclick=()=>{
  let lines=['run\tid\tdecision\toption\texons\tCDS\tnotes'];
  for(let t of items){let v=vote(t);lines.push([doc.run,t.id,v.decision||'default',v.option??'',v.exons||'',v.CDS||'',(v.notes||'').replace(/[\t\r\n]/g,' ').replace(/^[=+@-]/,"'$&")].join('\t'))}
@@ -110,9 +144,9 @@ $('file').onchange=async()=>{try{
  let rows=(await $('file').files[0].text()).trimEnd().split(/\r?\n/).slice(1),ns=Object.create(null);
  let index=new Map(items.map(t=>[t.id,t]));
  for(let line of rows){let [key,id,d,o,exons,CDS,notes]=line.split('\t'),t=index.get(id);
- if(key!=doc.run||!t||ns[id]||!['default','accept','custom','defer','keep'].includes(d)||d=='accept'&&!t.models[o])throw Error();
+ if(key!=doc.run||!t||ns[id]||!['default','accept','custom','defer','keep'].includes(d)||d=='accept'&&(!/^\d+$/.test(o)||+o>=(t.modelCount??t.models.length)||t.locked))throw Error();
  ns[id]={decision:d=='default'?undefined:d,option:d=='accept'?+o:undefined,exons,CDS,notes}}
- if(rows.length!=items.length)throw Error();states=ns;save();show(idx);text('message','复核表已载入')
+ if(rows.length!=items.length)throw Error();states=ns;save();tier='all';$('filter').selectedIndex=$('kind').selectedIndex=0;$('query').value='';show(idx);text('message','复核表已载入')
  }catch{text('message','表格与本次运行不匹配，已保留原记录。')}};
-text('foot','Anno-check · '+doc.run+' · '+(doc.snapshot?'本地结果浏览':'本地离线审核'));if(items.length)show(0);else{text('message','本次没有需要显示的候选。请查看 scan.tsv 和 qc.tsv。');list()}
+text('foot','Anno-check · '+doc.run+' · '+(doc.snapshot?'本地结果浏览':'本地离线审核'));if(items.length)refresh();else{text('message','本次没有需要显示的候选。请查看 scan.tsv 和 qc.tsv。');list()}
 </script></html>

@@ -1,4 +1,6 @@
 import argparse
+import base64
+import gzip
 from collections import Counter
 from .core import (
     Path,
@@ -25,9 +27,102 @@ from .core import (
     sha,
 )
 from . import __version__
+from .triage import route, write_queues
 
 
-def report(out, doc):
+def resolve_overlaps(applied):
+    def overlap(u, v):
+        return (
+            u["ch"] == v["ch"]
+            and u["e"]
+            and v["e"]
+            and u["e"][0][0] <= v["e"][-1][1]
+            and v["e"][0][0] <= u["e"][-1][1]
+        )
+
+    ordered = sorted(
+        applied, key=lambda i: (applied[i][0]["ch"], applied[i][0]["e"][0][0])
+    )
+    for n, i in enumerate(ordered):
+        t = applied[i][0]
+        for m in range(n + 1, len(ordered)):
+            j = ordered[m]
+            u = applied[j][0]
+            if not overlap(t, u):
+                break
+            require(
+                not (t["s"] == u["s"] and t["c"] == u["c"]),
+                "identical coding models " + i + " " + j,
+            )
+            for k in (i, j):
+                if applied.get(k, (None, ""))[1] == "auto":
+                    applied[k] = (applied[k][0], "conflict")
+
+
+def preview(out, doc):
+    """Run default overlap checks even for portable v1.0 audits."""
+    items = doc["items"]
+    applied = {
+        r["id"]: (
+            {**r["t"], "e": r["models"][0]["e"], "c": r["models"][0]["c"]},
+            "auto",
+        )
+        for r in items
+        if r["default"] == "auto"
+    }
+    resolve_overlaps(applied)
+    actions = {r["id"]: r["default"] for r in items}
+    for i, (_, d) in applied.items():
+        if d == "conflict":
+            actions[i] = "defer_overlap"
+    groups = write_queues(out, doc, actions)
+    save(
+        out / "triage_summary.json",
+        dict(
+            run=doc["run"],
+            pending=sum(groups.values()),
+            pending_by_tier=groups,
+            auto=sum(d == "auto" for d in actions.values()),
+        ),
+    )
+    report(out, doc, actions)
+
+
+def report(out, doc, actions=None):
+    if actions is not None:
+        display = []
+        for r in doc["items"]:
+            action = actions[r["id"]]
+            tier, reason = route(r, doc["min_cds"], action)
+            display.append(
+                {
+                    **r,
+                    "tier": tier,
+                    "routing": reason,
+                    "default": "defer" if action == "defer_overlap" else action,
+                }
+            )
+        doc = {**doc, "items": display}
+
+    # Keep the index readable on large audits. Inflate a locus only when opened.
+    if not doc.get("snapshot") and len(doc["items"]) > 500:
+
+        def pack(r):
+            body = json.dumps(
+                [r["models"], r["tracks"]], ensure_ascii=False, separators=(",", ":")
+            ).encode()
+            head = [{k: m[k] for k in ("kind", "issues")} for m in r["models"][:1]]
+            return {
+                **r,
+                "models": head,
+                "tracks": None,
+                "modelCount": len(r["models"]),
+                "packed": base64.b64encode(
+                    gzip.compress(body, compresslevel=2, mtime=0)
+                ).decode("ascii"),
+            }
+
+        doc = {**doc, "items": [pack(r) for r in doc["items"]]}
     html = Path(__file__).with_name("review.html").read_text(encoding="utf8")
     text = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).replace(
         "<", r"\u003c"
@@ -100,32 +195,8 @@ def export(out, doc, ref, loaded, votes):
             [i, cmd, fmt(u["e"]), fmt(u["c"]), size(u["c"]), v.get("notes", "")]
         )
 
-    def overlap(u, v):
-        return (
-            u["ch"] == v["ch"]
-            and u["e"]
-            and v["e"]
-            and u["e"][0][0] <= v["e"][-1][1]
-            and v["e"][0][0] <= u["e"][-1][1]
-        )
-
-    ordered = sorted(
-        applied, key=lambda i: (applied[i][0]["ch"], applied[i][0]["e"][0][0])
-    )
-    for n, i in enumerate(ordered):
-        t = applied[i][0]
-        for m in range(n + 1, len(ordered)):
-            j = ordered[m]
-            u = applied[j][0]
-            if not overlap(t, u):
-                break
-            require(
-                not (t["s"] == u["s"] and t["c"] == u["c"]),
-                "identical coding models " + i + " " + j,
-            )
-            for k in (i, j):
-                if applied.get(k, (None, ""))[1] == "auto":
-                    applied[k] = (applied[k][0], "conflict")
+    resolve_overlaps(applied)
+    conflicts = {i for i, (_, d) in applied.items() if d == "conflict"}
     for i, (u, d) in list(applied.items()):
         if d == "conflict":
             pending.append(mapping[i])
@@ -186,25 +257,36 @@ def export(out, doc, ref, loaded, votes):
             [
                 r["id"],
                 r["t"]["ch"],
-                "|".join(r["flags"] + (r["models"][0]["issues"] if r["models"] else []))
+                "写出候选重叠"
+                if r["id"] in conflicts
+                else "|".join(
+                    r["flags"] + (r["models"][0]["issues"] if r["models"] else [])
+                )
                 or "manual check",
             ]
             for r in pending
         ],
     )
+    actions = {r[0]: r[1] for r in outcomes}
+    groups = write_queues(out, doc, actions)
+    require(sum(groups.values()) == len(pending), "inconsistent pending totals")
     status = dict(
+        auto=sum(d == "auto" for d in actions.values()),
+        pending_by_tier=groups,
         run=doc["run"],
         total_transcripts=len(final),
         applied=len(applied),
+        protected=doc.get("protected", 0),
         pending=len(pending),
         qc=Counter(x[1] for x in checks),
         sha256=sha(out / "final.gff3"),
     )
     save(out / "summary.json", status)
     print(json.dumps(status, ensure_ascii=False))
+    return actions
 
 
-def run(opt, ref, loaded):
+def run(opt, ref, loaded, analyzer=None):
     from .engine import analyze
 
     paths = {}
@@ -247,8 +329,20 @@ def run(opt, ref, loaded):
                 )
             ],
         )
-    for t, r in analyze(opt, ref, models, simple, edits):
+    protected = set()
+    if opt.protect:
+        with readfile(opt.protect) as f:
+            protected = {line.strip() for line in f if line.strip()}
+        unknown = protected - models.keys()
+        require(
+            not unknown,
+            "unknown transcript IDs in --protect: " + ", ".join(sorted(unknown)[:5]),
+        )
+    for t, r in (analyzer or analyze)(opt, ref, models, simple, edits):
         i = t["id"]
+        if i in protected:
+            scan.append([i, t["ch"], "protected_keep"])
+            continue
         if not r or r.get("quiet"):
             scan.append([i, t["ch"], "keep" if not r else "no_RNA_keep"])
             continue
@@ -292,6 +386,7 @@ def run(opt, ref, loaded):
         "id option left_end right_start exact competitor " + " ".join(paths),
         edges,
     )
+    del q, edges
     doc = dict(
         version=__version__,
         name=opt.name,
@@ -300,14 +395,15 @@ def run(opt, ref, loaded):
         min_cds=opt.min_cds,
         libs=["FLNC", *paths],
         items=data,
+        protected=sum(row[2] == "protected_keep" for row in scan),
     )
     doc["run"] = hashlib.sha256(json.dumps(doc, sort_keys=True).encode()).hexdigest()[
         :20
     ]
     save(opt.out / "audit.json", doc)
-    report(opt.out, doc)
     save(opt.out / "parameters.json", {k: str(v) for k, v in vars(opt).items()})
-    export(opt.out, doc, ref, loaded, None)
+    actions = export(opt.out, doc, ref, loaded, None)
+    report(opt.out, doc, actions)
 
 
 def main():
@@ -327,7 +423,17 @@ def main():
     a.add_argument("--iso", type=Path, required=True)
     a.add_argument("--rna", action="append", required=True, metavar="TISSUE=BAM")
     a.add_argument("--gsaman", type=Path, help="GSAman GXF SQLite or exported GFF3")
+    a.add_argument(
+        "--protect",
+        type=Path,
+        help="preserve these existing transcript IDs, one per line",
+    )
     a.add_argument("--name", default="Anno-check")
+    a.add_argument(
+        "--conservative",
+        action="store_true",
+        help="add joint-end, extension continuity and prior-chain safeguards",
+    )
     a.add_argument("--region", help="contig:start-end")
     for key, v in dict(
         min_cds=150,
@@ -371,7 +477,7 @@ def main():
             == key,
             "audit data changed",
         )
-        report(opt.out, doc)
+        preview(opt.out, doc)
         return
     ref = readref(opt.ref)
     loaded = gff(opt.gff, ref)

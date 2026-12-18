@@ -1,4 +1,4 @@
 interface:
   display_name: "Anno-check"
-  short_description: "Review plant gene models with RNA-seq and Iso-Seq"
+  short_description: "Prioritize plant gene models for RNA-seq and Iso-Seq review"
   default_prompt: "Use $anno-check to compare my plant GFF3 with RNA-seq and Iso-Seq evidence and prepare a review page."

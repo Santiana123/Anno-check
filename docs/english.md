@@ -26,4 +26,10 @@ python install_skill.py
 
 Use a separate output directory. Inspect final.gff3, operations.tsv, needs_review.tsv and qc.tsv. Original noncoding, short, complex or unsupported genes are preserved. Only complete passing models enter the coding FASTA files. New edits require at least 150 coding bases including stop by default. Rebuilt records use new child IDs and attributes. The current engine assumes standard nuclear genetic code, handles single-transcript edits and leaves complex models for external review. No accuracy claim is implied. Start with a small independently curated region.
 
+## Upgrading from 1.0
+
+Run `anno-check view --audit audit/audit.json --out rebuilt` to group an existing audit without BAMs. Import your original votes in the new HTML. Start with priority.tsv. The pending total includes priority, sample and retain. These mutually exclusive queues rank the first model only. A retain suggestion leaves the decision open. The full triage.tsv also shows automatic proposals. Use operations.tsv for the effective action after applying votes. The CLI can reapply the original votes to the same audit.
+
+For a new run, `--protect ids.txt` freezes specified input transcript IDs (one per line, no header). `--conservative` adds extension continuity, same-molecule support for two extended ends, original splice-chain checks and stricter CDS extension checks. It can increase pending counts. The new same-chain delta check also covers locally reconstructed splice paths. Use a current browser supporting DecompressionStream to load large reports offline.
+
 The skill installer copies the engine and instructions to your local Codex skills folder. In a new session invoke $anno-check with the paths of the input files or a completed audit directory. No model API key is needed by the CLI. Raw data and review artifacts stay local unless you share them.

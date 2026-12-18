@@ -8,6 +8,27 @@
 
 蓝色为对照，绿色为当前模型。粗块表示 CDS，细块表示 UTR。各组织独立缩放，左侧列出各轨最高分箱均值。图中案例来自实际审核，坐标已平移，样本和基因已匿名。下方的运行示例使用独立合成数据。
 
+## 已经有旧版结果？直接更新审核页
+
+安装 v1.1.0 后，使用原来的 audit.json 即可离线重建页面和分组表。无需 BAM。新目录 rebuilt 应为空，原来的投票表可在新页面导入。
+
+~~~bash
+anno-check view --audit audit/audit.json --out rebuilt
+~~~
+
+**先看 priority.tsv**。新版默认打开优先队列，顶部单列全部未决数。审批仍按原运行编号与原始输入核验。view 只对旧候选分组。若需重新计算边界或启用保守模式，请在新目录执行 run。
+
+| 分组 | 处理方式 |
+|---|---|
+| 自动采纳 | 检查 operations.tsv 的 auto 动作。重叠退回的候选进入优先队列 |
+| 优先人工复核 | priority.tsv 包含有较强跨接和编码区证据的结构变化、需要核对的人工版本和写出冲突等 |
+| 低优先级抽查 | sample.tsv 中按组织、深度、类型抽查，特别关注竞争剪接 |
+| 建议保留原状 | retain.tsv 包含受保护模型、无可选结构、弱支持保留内含子等。仍可回查证据 |
+
+后三组相加等于本轮全部未决项。分组不替用户投票。明确指定保护的 ID 在 scan.tsv 单列。详见[分组和保守模式](docs/methods.md#四级分流与保守模式)。
+
+![新版分组导航与剪接证据，使用合成示例](docs/images/triage.png)
+
 ## 快速安装
 
 建议 Linux 或 Windows 的 WSL2，Python 3.11 及以上。终端环境需有 git、pip、venv。也可以下载 [源码 ZIP](https://github.com/Santiana123/Anno-check/archive/refs/heads/main.zip) 解压，进入项目根目录。
@@ -47,6 +68,8 @@ anno-check run --ref genome.fa --gff genes.gff3 \
   --min-cds 150 --novel --threads 2 --out audit
 ~~~
 
+可选 `--conservative` 增加双端同一分子、外延连续性、原剪接链比较和 CDS 保护条件。可选 `--protect protected.txt` 接收需要原样保留的转录本 ID，每行一个，不加表头。它们不参与候选写入，ID 拼写错误会中止。
+
 可追加 `--gsaman genes.gff3.gsaman.GxfDb` 只读对照 GSAman 的 GXF 数据库，也可以传入导出的标准 GFF3。请确认使用的是含实际人工修改的文件。有些同名 .gsaman 文本仅保存初始导入内容。
 
 首次建议追加 `--region Chr2:100000-200000 --review-only`，查看小范围结果。区域选项限制扫描范围，输出仍保留完整注释。默认假定 FLNC 的比对方向与转录方向一致，反向文库可用 `--flip-iso`。
@@ -70,6 +93,7 @@ apply 校验运行编号、输入文件摘要、父子层级、坐标、CDS 连�
 | final.gff3 | 本次已应用结果，原有未修改、无表达和受保护模型保留 |
 | coding.cds.fa / coding.pep.fa | 完整且达到长度要求的编码序列及蛋白，长度包含终止密码子，蛋白去掉末尾星号 |
 | qc.tsv / summary.json | 全部转录本的读框状态、汇总和 GFF3 摘要 |
+| triage.tsv / priority.tsv / sample.tsv / retain.tsv | 首选分组总表和三份互斥未决清单，不能直接当作投票表 |
 | needs_review.tsv / operations.tsv | 待审记录、逐项决定及生效坐标 |
 | scan.tsv / candidates.tsv / junctions.tsv | 扫描范围、各备选结构、分组织剪接片段数 |
 | audit.json / review.html | 用于回写的证据包、可单独打开的交互页 |
@@ -105,7 +129,7 @@ apply 校验运行编号、输入文件摘要、父子层级、坐标、CDS 连�
 
 ## 安装 Skill
 
-在项目根目录执行下列命令。脚本将技能和同版本程序一起复制到本机 Codex 技能目录。已有同名技能时先备份旧版。也可在 [Releases](https://github.com/Santiana123/Anno-check/releases) 下载独立 Skill 压缩包，解压后将整个 anno-check 文件夹放入 ~/.codex/skills/。
+在项目根目录执行下列命令。脚本将技能和同版本程序一起复制到本机 Codex 技能目录。已有同名技能时先将旧版移至技能目录外备份，再安装。只升级 CLI 不会更新 Skill 附带的程序。也可在 [Releases](https://github.com/Santiana123/Anno-check/releases) 下载独立 Skill 压缩包，解压后将整个 anno-check 文件夹放入 ~/.codex/skills/。
 
 ~~~bash
 python install_skill.py

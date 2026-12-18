@@ -9,6 +9,8 @@ Use the user's language. Separate already accepted operations, proposals needing
 
 ## Choose the starting point
 
+- Report the four groups separately. Start with priority.tsv, then sample.tsv by evidence source and retain.tsv for original QC or weak candidates. Always state full pending and automatic counts separately. Read triage.tsv alongside operations.tsv. A retain suggestion is still pending. Never mark a group as accepted or rejected just to clear the queue.
+- For v1.0 audits, use view with a fresh output directory and the existing audit.json. Preserve original votes and import them only for the same run. Rebuilding a page cannot apply new thresholds.
 - For a run directory, inspect summary.json, qc.tsv, needs_review.tsv, candidates.tsv and junctions.tsv. Use review.html locally or rebuild it with the view command. No BAM is needed to interpret a completed audit. Read tabular evidence before making a recommendation.
 - For raw input, identify the reference FASTA, matching GFF3, coordinate-sorted/indexed RNA BAMs grouped by tissue and a stranded aligned FLNC BAM. GSAman exports or a read-only GxfDb are optional. Confirm the FLNC orientation convention if uncertain. Never infer transcript direction from unstranded short-read flags. Keep tissues separate. See [the run and review protocol](references/workflow.md).
 - For returned decisions, match the audit run ID and input hashes. Apply the chosen model or edited coordinates, preserving decisions about rejection or deferral. A complete review does not imply acceptance of every row. Do not substitute the longest model for a selected option.
