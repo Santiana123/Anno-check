@@ -26,6 +26,41 @@ def route(r, minimum, action):
     flags = set(r["flags"] + m["issues"])
     if any("人工" in k for k in flags):
         return "priority", "核对人工记录"
+    if r.get("fit"):
+        if "无短读覆盖，保留" in flags:
+            return "retain", "缺少短读覆盖"
+        if all(v["bp"] < minimum for v in r["models"]):
+            return "retain", "所有候选均低于 CDS 下限"
+        if r.get("veto"):
+            return "retain", r["veto"]
+        if not flags:
+            return "priority", "达到自动条件，本次只审核"
+        q = m["quality"]
+        old = r["fit"]["before"]
+        if not old or old["cds"] < minimum:
+            return "priority", "新增或修复编码模型"
+        strong = (
+            m["span"] >= 3
+            and m["edges"]
+            and min(e[2] for e in m["edges"]) >= 10
+            and q["precision"] >= 0.85
+            and q["coding"] >= 0.95
+            and m["peak"] == 1
+        )
+        if m["c"] != r["t"]["c"]:
+            if strong and (m["bp"] > old["cds"] or q["gain"] >= 0.03):
+                return "priority", "编码区改变且有多条整链支持，核对读框及邻基因"
+            if m["bp"] < old["cds"] and not m["span"]:
+                return "retain", "更短的读框缺乏跨 CDS 整链"
+            return "sample", "编码区变化，需抽查整链支持或改善幅度"
+        if (
+            strong
+            and q["gain"] >= 0.05
+            and m["kind"] == "UTR 剪接"
+            and min(m["left"], m["right"]) >= 2
+        ):
+            return "priority", "UTR 剪接改善至少 5 分，且整链和两端有支持"
+        return "sample", "候选有改善，建议按组织和边界抽查"
     if not flags:
         return "priority", "通过初筛，等待决定"
     if m["kind"] in ("读框变化", "CDS 延长", "UTR 剪接", "新增候选") and (
@@ -62,7 +97,7 @@ def write_queues(out, doc, actions):
         )
         m = r["models"][0] if r["models"] else {}
         problems = list(dict.fromkeys(r["flags"] + m.get("issues", [])))
-        message = "|".join([reason, *problems])
+        message = "|".join(dict.fromkeys([reason, *problems]))
         row = [
             i,
             r["t"]["ch"],

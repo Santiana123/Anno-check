@@ -14,6 +14,71 @@ py = sys.executable
 
 
 class TestPlant(unittest.TestCase):
+    def test_unchanged_neighbor(self):
+        from annocheck.__main__ import duplicate_cds
+
+        a = dict(g="A", s="-", ch="C", c=[[10, 60], [100, 198]])
+        tx = {"a": a, "b": dict(a, g="B"), "c": dict(a, g="C", s="+")}
+        self.assertEqual(
+            list(duplicate_cds(tx, {"b"})),
+            [["C", "-", "10-60,100-198", 150, "a,b", "b"]],
+        )
+        tx["b"]["g"] = "A"
+        self.assertEqual(list(duplicate_cds(tx, {})), [])
+
+    def test_depth_fit(self):
+        import numpy as np
+        from annocheck.quality import score, rank
+
+        # An intervening UTR region carries background in every library.
+        t = dict(s="-", e=[[1, 100], [201, 300]], c=[[26, 100], [201, 275]])
+        d = np.full((3, 300), 100)
+        d[0] = 10
+        d[:, 100:200] = 1
+        m = dict(e=[[1, 300]], c=[[151, 300]], bp=150, issues=[], span=10, edges=[])
+        fit = score(t, [m], d, 1, {("-", 100, 201): [19, 0]}, 10, 150)
+        self.assertEqual(fit["weights"], [0.5, 0.25, 0.25])
+        self.assertEqual(fit["before"]["continuity"], 1)
+        self.assertEqual(fit["before"]["coding"], 1)
+        self.assertEqual(m["quality"]["support"], 0)
+        self.assertAlmostEqual(m["quality"]["precision"], 2 / 3, places=4)
+        self.assertEqual(m["quality"]["recall"], 1)
+        self.assertTrue(rank([m], fit, 150))
+        d[0] = 0
+        d[2] = 0
+        d[1, 200:] = 25
+        fit = score(t, [m], d, 1, {}, 10, 150)
+        self.assertEqual(fit["weights"], [0, 1, 0])
+        self.assertEqual(fit["before"]["continuity"], 0.25)
+        d[0, :100] = 2
+        fit = score(t, [m], d, 1, {}, 10, 150)
+        self.assertEqual(fit["weights"], [0.2, 0.8, 0])
+        fit = score(t, [m], d * 0, 1, {}, 10, 150)
+        self.assertFalse(m["quality"]["credible"])
+        self.assertEqual(fit["before"]["score"], 0)
+
+    def test_cds_floor_and_ranking(self):
+        import numpy as np
+        from annocheck.quality import score, rank
+
+        d = np.full((2, 210), 12)
+
+        def model(n):
+            return dict(e=[[1, 210]], c=[[1, n]], bp=n, span=3, issues=[], edges=[])
+
+        t = dict(s="+", e=[], c=[])
+        pool = [model(147), model(150), model(156)]
+        fit = score(t, pool, d, 1, {}, 10, 150)
+        self.assertEqual([m["quality"]["credible"] for m in pool], [False, True, True])
+        self.assertFalse(rank(pool, fit, 150))
+        self.assertEqual(pool[0]["bp"], 156)
+        t.update(e=[[1, 180]], c=[[1, 168]])
+        fit = score(t, pool, d, 1, {}, 10, 150)
+        self.assertTrue(rank(pool, fit, 150))
+        self.assertAlmostEqual(fit["before"]["recall"], 180 / 210, places=4)
+        self.assertAlmostEqual(fit["before"]["fraction"], 168 / 180, places=4)
+        self.assertEqual(pool[0]["quality"]["added"], 30)
+
     def test_policy(self):
         import numpy as np
 

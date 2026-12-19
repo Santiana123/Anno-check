@@ -21,6 +21,10 @@ Invoke Python 3.11+ with the path to scripts/anno_check.py relative to this skil
 
 ## Adjudication
 
+For v1.2 runs compare original and candidate rows in quality.tsv using the track order in libraries.tsv. Report exonic precision, within-window peak recall, added-region support, coding coverage, CDS fraction and junction continuity. Check low-weight tracks individually. Explain the local window and the possibility of unrelated peaks. A score is a ranking heuristic. If the group recommends retention, option 0 is only a comparison. Respect recorded choices even when a new ranking differs. Old audits need a new BAM run to add these metrics.
+
 Compare RNA coverage continuity, competing junctions and tissue counts first. Use FLNC for complete chains, ends and long introns. Report the number actually spanning the CDS separately. Compare complete same-strand ORFs among plausible structures. Flag new overlaps, phase changes, ambiguous splice sites and any new ORF dependent on a single outlying molecule. Do not delete unsupported genes based on absent expression. Missing GSAman IDs do not authorize deletions.
+
+Check duplicate_cds.tsv after run or apply. It covers exact same-strand CDS coordinates across genes including unedited neighbours. Keep source IDs and record a mapping for approved merges.
 
 For ambiguous records give the gene, strand, coordinate of the disputed join, evidence counts, old and proposed CDS lengths and the remaining uncertainty. If asked to correct by hand, supply genomic exons in increasing order on either strand. Leave CDS blank for explicit longest-ORF recomputation or provide exact CDS subintervals. Check the new QC and distinguish preserved original anomalies from changed models. Do not publish sequencing data, identifiers or review files unless requested.

@@ -1,6 +1,7 @@
 """Evidence collection and candidate evaluation for plant nuclear gene models."""
 
 from collections import Counter
+from .quality import score, rank
 from .core import (
     defaultdict,
     require,
@@ -589,7 +590,15 @@ def evaluate(opt, ref, simple, manuals, models, batches, regions, neighbors, win
                         -r["full"],
                     )
                 )
+                fit = (
+                    score(t, result, cov, lo, sp, opt.split, opt.min_cds)
+                    if result
+                    else {}
+                )
+                veto = rank(result, fit, opt.min_cds)
                 flags = [manual_flag] if manual_flag else []
+                if veto:
+                    flags.append(veto)
                 if any(m["origin"] == "GSAman" for m in result):
                     flags.append("存在人工版本")
                 if blocked:
@@ -635,6 +644,8 @@ def evaluate(opt, ref, simple, manuals, models, batches, regions, neighbors, win
                     t,
                     dict(
                         models=result,
+                        fit=fit,
+                        veto=veto,
                         flags=flags,
                         locked=blocked,
                         lo=l,

@@ -5,6 +5,7 @@
 #tiers{display:grid;gap:4px;margin:0 0 14px}#tiers[hidden]{display:none}#tiers button{display:flex;justify-content:space-between;align-items:center;padding:7px 9px;border-color:transparent;background:#f2f6f7;text-align:left}#tiers button[aria-pressed=true]{background:#123446;color:white}#tiers b{font-size:13px}#tiers button:hover{border-color:#39998b}
 #tiers button[data-tier=priority] b{color:#ae5017}#tiers button[aria-pressed=true] b{color:#b7eee6}#tierNote{font-size:13px;color:#536c78;margin:6px 0}#tierNote strong{color:#076e66}#list button:hover:not(.go){background:#f0f8f7}
 @media(max-width:850px){#tiers{grid-template-columns:1fr 1fr}aside{max-height:305px}}
+#quality .active{background:#e6f5ef}#quality td:first-child{font-weight:650}#qnote{color:#305965}#quality summary{cursor:pointer}#quality details{margin-top:9px}#quality th,#quality td{white-space:nowrap}#quality .down{color:#a1431c}#quality .up{color:#006e56}
 </style>
 <header><b>Anno-check</b><span id="name"></span><div class="grow"></div><span id="progress"></span><button id="import">导入决定</button><input type="file" id="file" hidden><button class="go" id="export">导出复核表</button></header><div id="message"></div>
 <main><aside><div id="tiers" hidden></div><input id="query" placeholder="搜索基因、染色体或提示"><select id="kind"><option>全部操作</option></select><select id="filter"><option>全部状态</option><option>待人工复核</option><option>已采纳</option><option>有证据提示</option><option>已手动选择</option></select><div id="list"></div></aside>
@@ -12,7 +13,12 @@
 <nav><button class="go" id="accept">采用此方案</button><button id="keep">保留原状</button><button id="defer">待复核</button><button id="reset">恢复默认</button><input id="memo" placeholder="输入备注，可随表导出"></nav><small id="tip"></small></article>
 <article><div class="row"><h3 id="region"></h3><span id="cross"></span><div class="grow"></div><button id="minus">−</button><button id="plus">＋</button><button id="fit">全景</button><select id="options"></select></div><svg id="plot"></svg><small>粗块为 CDS，细块为 UTR，浅绿色标出当前 CDS。各组独立缩放，左侧为最高分箱均值。移动光标查看坐标，点击轨道以该点为中心放大。</small>
 <details id="manual"><summary>坐标与手工校正</summary>外显子（按基因组坐标升序，1 起始，含两端）<input id="exons">CDS（清空后可由 apply 重新预测最长完整读框）<input id="cds"><button id="custom">记录手工坐标</button> <span class="sub" id="customHint">导出表后由命令行核验，浏览器仅暂存坐标。</span></details></article>
-<article><div class="row"><h3>模型对照</h3><span class="sub" id="compare"></span></div><div class="scroll"><table><thead><tr><th>方案</th><th>外显子</th><th>CDS bp</th><th>峰内比例</th><th>整链</th><th>跨 CDS</th><th title="同一长读到达模型两端，未计算时为横线">跨双端</th><th>左 / 右端</th><th>最弱连接</th><th>提示</th></tr></thead><tbody id="models"></tbody></table></div></article>
+<article id="quality" hidden><div class="row"><h3>覆盖与结构</h3><span id="qnote"></span></div>
+<div class="scroll"><table id="scores"></table></div>
+<details id="tissues"><summary>逐组织核对命中碱基、阈值和权重</summary>
+<div class="scroll"><table id="libraries"></table></div><small id="scope"></small></details>
+<small>外显子命中率按命中峰的外显子碱基数除以外显子总长计算。召回率使用同一区间的全部峰碱基作分母。剪接连续性比较内含子两侧最多 24 bp 的中位深度，横线表示无可比证据。综合分用于排序，不能当作正确率。</small></article>
+<article><div class="row"><h3>模型对照</h3><span class="sub" id="compare"></span></div><div class="scroll"><table><thead><tr><th>方案</th><th>外显子</th><th>CDS bp</th><th>合并峰内</th><th>综合分</th><th>新增区命中</th><th>整链</th><th>跨 CDS</th><th title="同一长读到达模型两端，未计算时为横线">跨双端</th><th>左 / 右端</th><th>最弱连接</th><th>提示</th></tr></thead><tbody id="models"></tbody></table></div></article>
 <article><h3>RNA-Seq 精确跨接片段</h3><div class="scroll"><table id="edges"></table></div></article>
 <article id="snap"><div class="row"><h3>原始轨道截图</h3><button id="before">改前</button><button id="after">改后</button><a id="open" target="_blank">查看原图</a></div><p class="sub" id="legend"></p><img id="pic" loading="lazy"></article>
 <small id="foot"></small></section></main>
@@ -75,8 +81,8 @@ async function show(i){
 }
 function render(){
  const u=r.models[j];$('options').value=j;text('status',status(r));$('status').className='pill'+(cmd(r)=='defer'?' warn':'');
- let box=$('tierNote');box.replaceChildren();if(r.tier){el('strong','首选分组 · '+groups[r.tier],box);box.append('　'+r.routing)}
- text('note',[r.note||kind(r),...r.flags,...(u?.issues||[])].filter(Boolean).join(' · '));
+ let box=$('tierNote');box.replaceChildren();if(r.tier){el('strong','位点分组 · '+groups[r.tier],box);box.append('　'+r.routing)}
+ text('note',[r.note||u?.kind||kind(r),...new Set([...r.flags.filter(f=>f!=r.routing),...(u?.issues||[])])].filter(Boolean).join(' · '));
  text('tip',doc.snapshot?'此页记录已完成的结果。改选只在本机暂存，可导出变更意见，原交付文件保持不变。':'左右键切换位点。改选后导出复核表，运行 apply 生成新的 GFF3。');
  $('accept').disabled=r.locked||!u||u.bp<doc.min_cds||!!u.blocked;$('custom').hidden=!!doc.snapshot||r.locked;
  $('exons').value=vote(r).decision=='custom'?vote(r).exons:fmt(u?.e||r.t.e);$('cds').value=vote(r).decision=='custom'?vote(r).CDS:fmt(u?.c||r.t.c);
@@ -85,12 +91,32 @@ function render(){
  let b=$('models');b.replaceChildren();
  r.models.forEach((m,k)=>{let row=el('tr','',b);row.dataset.j=k;row.className=j==k?'active':'';row.onclick=()=>{j=k;render()};
  let counts=m.edges.map(z=>z[2]);
- for(let v of ['#'+k+' '+m.origin,m.e.length,m.bp,(m.peak*100).toFixed(1)+'%',m.full,m.span,m.both??"—",m.left+' / '+m.right,counts.length?Math.min(...counts):'—',m.issues.join(' · ')||'通过'])el('td',v,row)});
+ for(let v of ['#'+k+' '+m.origin,m.e.length,m.bp,(m.peak*100).toFixed(1)+'%',m.quality?(100*m.quality.score).toFixed(2):'—',m.quality?.support!=null?(100*m.quality.support).toFixed(1)+'%':'—',m.full,m.span,m.both??"—",m.left+' / '+m.right,counts.length?Math.min(...counts):'—',m.issues.join(' · ')||(m.quality&&!m.quality.credible?'覆盖或结构待核':'初筛无告警')])el('td',v,row)});
  let tab=$('edges');tab.replaceChildren();let head=el('tr','',tab);
  for(let v of ['左外显子末 → 右外显子首','片段数','竞争连接最高值',...doc.libs.slice(1)])el('th',v,head);
  for(let [x,y,...vals] of u?.edges||[]){let tr=el('tr','',tab);for(let v of [x+' → '+y,...vals])el('td',v,tr)}
  if(!u?.edges.length)el('td','无可展示的剪接连接',el('tr','',tab));
- draw()
+ quality(u);draw()
+}
+function quality(m){
+ const fit=r.fit,z=m?.quality,base=fit?.before;
+ $('quality').hidden=!z;if(!z)return;
+ const pct=x=>x==null?'—':(100*x).toFixed(1)+'%',pts=x=>(100*x).toFixed(2);
+ const header=(id,names)=>{let tab=$(id);tab.replaceChildren();let row=el('tr','',tab);for(let s of names)el('th',s,row);return tab};
+ const tab=header('scores',['模型','综合分','外显子 bp','命中率','召回率','CDS bp','CDS 峰内','CDS / 外显子','剪接连续性','最弱处','新增区命中']);
+ for(let [label,q] of [['原注释',base],['#'+j,z]]){
+  if(!q?.length)continue;
+  let tr=el('tr','',tab);if(q==z)tr.className='active';
+  for(let v of [label,pts(q.score),q.length,pct(q.precision),pct(q.recall),q.cds,pct(q.coding),pct(q.fraction),pct(q.continuity),pct(q.weakest),q.added?pct(q.support)+' / '+q.added+' bp':'—'])el('td',v,tr)
+ }
+ text('qnote',(base.length?'相对原注释 '+(z.gain>0?'+':'')+pts(z.gain)+' 分　':'')+(z.credible?'通过结构初筛':'结构初筛未通过')+'　FLNC 权重 '+pct(fit.weights[0]));
+ const libs=header('libraries',['轨道','深度阈值','权重','区间峰 bp','原外显子命中','方案命中','原峰召回','方案召回','原 CDS 峰内','方案 CDS 峰内','新增区命中']);
+ doc.libs.forEach((name,k)=>{
+  let tr=el('tr','',libs),peaks=fit.peaks[k];
+  let rate=(q,key,den)=>den&&q?.length?q[key][k]+' / '+den+' · '+pct(q[key][k]/den):'—';
+  for(let v of [name,fit.cut[k],pct(fit.weights[k]),peaks,rate(base,'hits',base.length),rate(z,'hits',z.length),rate(base,'hits',peaks),rate(z,'hits',peaks),rate(base,'coding_hits',base.cds),rate(z,'coding_hits',z.cds),rate(z,'extra_hits',z.added)])el('td',v,tr)
+ });
+ text('scope','比较区间 '+fit.start.toLocaleString()+' – '+fit.end.toLocaleString()+' bp。低深度轨道仍展示原始计数。局部峰可包含邻基因或其他异构体。')
 }
 function draw(){
  const svg=$('plot'),h=doc.libs.length*34+112;svg.setAttribute('viewBox','0 0 1120 '+h);svg.replaceChildren();

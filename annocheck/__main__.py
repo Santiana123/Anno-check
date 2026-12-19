@@ -130,6 +130,25 @@ def report(out, doc, actions=None):
     (out / "review.html").write_text(html.replace("/*DATA*/", text), encoding="utf8")
 
 
+def duplicate_cds(final, applied):
+    """Report exact coding-coordinate matches across genes, including unchanged neighbours."""
+    groups = {}
+    for i, t in final.items():
+        if t["c"]:
+            key = t["ch"], t["s"], tuple(map(tuple, t["c"]))
+            groups.setdefault(key, []).append(i)
+    for (ch, strand, coords), ids in groups.items():
+        if len({final[i]["g"] for i in ids}) > 1:
+            yield [
+                ch,
+                strand,
+                fmt(coords),
+                size(coords),
+                ",".join(ids),
+                ",".join(i for i in ids if i in applied),
+            ]
+
+
 def export(out, doc, ref, loaded, votes):
     tx, simple, raw, ids = loaded
     applied = {}
@@ -247,6 +266,8 @@ def export(out, doc, ref, loaded, votes):
                 print(">" + i, x, sep="\n", file=cds)
                 print(">" + i, pep(x)[:-1], sep="\n", file=aa)
             checks.append([i, result, size(t["c"])])
+    duplicates = list(duplicate_cds(final, applied))
+    tsv(out / "duplicate_cds.tsv", "chr strand CDS bp transcripts edited", duplicates)
     temp.replace(out / "final.gff3")
     tsv(out / "qc.tsv", "id QC bp", checks)
     tsv(out / "operations.tsv", "id action exons CDS bp notes", outcomes)
@@ -275,6 +296,7 @@ def export(out, doc, ref, loaded, votes):
         pending_by_tier=groups,
         run=doc["run"],
         total_transcripts=len(final),
+        duplicate_cds_groups=len(duplicates),
         applied=len(applied),
         protected=doc.get("protected", 0),
         pending=len(pending),
@@ -397,6 +419,9 @@ def run(opt, ref, loaded, analyzer=None):
         items=data,
         protected=sum(row[2] == "protected_keep" for row in scan),
     )
+    from .quality import write_quality
+
+    write_quality(opt.out, doc)
     doc["run"] = hashlib.sha256(json.dumps(doc, sort_keys=True).encode()).hexdigest()[
         :20
     ]

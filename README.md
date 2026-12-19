@@ -8,9 +8,17 @@
 
 蓝色为对照，绿色为当前模型。粗块表示 CDS，细块表示 UTR。各组织独立缩放，左侧列出各轨最高分箱均值。图中案例来自实际审核，坐标已平移，样本和基因已匿名。下方的运行示例使用独立合成数据。
 
+## 先判断新外显子有没有足够支持
+
+v1.2 的新运行会将原注释与每条候选并排比较。先看**外显子命中率和局部峰召回率**。前者低，常见于多画了一段低覆盖 UTR。后者低，需要检查漏掉的外显子、邻基因或其他异构体。再展开逐组织计数，核对新增区、CDS 和剪接两侧的深度。Iso-Seq 覆盖充分时与 RNA-seq 各占一半，浅测序时自动降低 Iso-Seq 权重。只有相近且通过初筛的结构才优先比较 CDS 长度。
+
+![合成示例中原模型与候选的覆盖分母和组织证据](docs/images/quality.png)
+
+[评分、分流和已知限制](docs/methods.md#逐碱基比较)。旧审计没有逐碱基统计，需从 BAM 重新运行才能使用新评分。更新前先导出投票，用原审计应用，再将已确认的 ID 放入保护名单。不同运行之间方案编号可能变化。
+
 ## 已经有旧版结果？直接更新审核页
 
-安装 v1.1.0 后，使用原来的 audit.json 即可离线重建页面和分组表。无需 BAM。新目录 rebuilt 应为空，原来的投票表可在新页面导入。
+安装 v1.2.0 后，使用原来的 audit.json 即可离线重建页面和分组表。无需 BAM。新目录 rebuilt 应为空，原来的投票表可在新页面导入。
 
 ~~~bash
 anno-check view --audit audit/audit.json --out rebuilt
@@ -93,6 +101,8 @@ apply 校验运行编号、输入文件摘要、父子层级、坐标、CDS 连�
 | final.gff3 | 本次已应用结果，原有未修改、无表达和受保护模型保留 |
 | coding.cds.fa / coding.pep.fa | 完整且达到长度要求的编码序列及蛋白，长度包含终止密码子，蛋白去掉末尾星号 |
 | qc.tsv / summary.json | 全部转录本的读框状态、汇总和 GFF3 摘要 |
+| duplicate_cds.tsv | 全文件跨基因同链 CDS 坐标完全相同的组，含未改动邻居。结合 ID 和 UTR 核查后决定是否归档 |
+| quality.tsv / libraries.tsv | 原注释与每个候选的覆盖指标、逐轨道命中 bp 和轨道顺序 |
 | triage.tsv / priority.tsv / sample.tsv / retain.tsv | 首选分组总表和三份互斥未决清单，不能直接当作投票表 |
 | needs_review.tsv / operations.tsv | 待审记录、逐项决定及生效坐标 |
 | scan.tsv / candidates.tsv / junctions.tsv | 扫描范围、各备选结构、分组织剪接片段数 |
