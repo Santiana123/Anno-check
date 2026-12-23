@@ -87,6 +87,21 @@ def read_window(ref, ch, lo, hi, files, opt):
     return cov[:, :-1], fl, sp
 
 
+def internal_start(t, exons, cds):
+    """Recognize a strict, in-frame CDS suffix on the unchanged exon chain."""
+    original = t["c"]
+    if not original or not cds or exons != t["e"]:
+        return False
+    lost = size(original) - size(cds)
+    if lost <= 0 or lost % 3:
+        return False
+    stop = (0, 0) if t["s"] == "-" else (-1, 1)
+    return (
+        original[stop[0]][stop[1]] == cds[stop[0]][stop[1]]
+        and project(original, cds[0][0], cds[-1][1]) == cds
+    )
+
+
 def render_tracks(array, n=600):
     import numpy as np
 
@@ -494,6 +509,8 @@ def evaluate(opt, ref, simple, manuals, models, batches, regions, neighbors, win
                         else "读框变化"
                     )
                     issues = []
+                    if not new and before == "OK" and internal_start(t, ex, cd):
+                        issues.append("同框内部起始")
                     if (
                         not new
                         and kind == "CDS 延长"

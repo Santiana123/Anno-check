@@ -28,3 +28,7 @@ Compare RNA coverage continuity, competing junctions and tissue counts first. Us
 Check duplicate_cds.tsv after run or apply. It covers exact same-strand CDS coordinates across genes including unedited neighbours. Keep source IDs and record a mapping for approved merges.
 
 For ambiguous records give the gene, strand, coordinate of the disputed join, evidence counts, old and proposed CDS lengths and the remaining uncertainty. If asked to correct by hand, supply genomic exons in increasing order on either strand. Leave CDS blank for explicit longest-ORF recomputation or provide exact CDS subintervals. Check the new QC and distinguish preserved original anomalies from changed models. Do not publish sequencing data, identifiers or review files unless requested.
+
+## Reviewing repeated failures in v1.3
+
+For 同框内部起始, compare the unchanged exon chain and transcript-oriented stop. A shorter suffix can score higher simply by dropping weak positions. Report both lengths and compare the same junctions before changing a complete CDS. For a crossing UTR, view both neighbours together, check tissue-level boundaries and count full-chain FLNC separately from end support. Keep the same starting GFF3 for comparisons. See references/workflow.md.

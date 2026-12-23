@@ -133,7 +133,7 @@ def score(t, models, depth, lo, sp, split, minimum):
             and z["precision"] >= 0.72
             and (not before or z["added"] < 20 or z["support"] >= 0.55)
             and not set(m["issues"]).intersection(
-                {"弱剪接", "竞争剪接", "外显子低覆盖"}
+                {"弱剪接", "竞争剪接", "外显子低覆盖", "同框内部起始"}
             )
             and (
                 m["span"] or (m["edges"] and all(e[2] >= split * 2 for e in m["edges"]))

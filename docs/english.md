@@ -37,3 +37,9 @@ The skill installer copies the engine and instructions to your local Codex skill
 ## Comparing models in v1.2
 
 Fresh runs add quality.tsv and libraries.tsv. Compare the original and all options over the same locus. Exon precision uses total exonic length. Local recall uses all peak bases across that interval, which can include neighbouring transcripts. Per-track F1, coding coverage, splice continuity and exact junction support contribute 55, 30, 8 and 7 parts to the score, renormalized for missing terms. The FLNC weight reaches 50% at P90 depth 5 when both modalities are active. Eligible tissues split the remainder. Check added bases separately to catch UTR inflation. Near the top score, prefer the longest eligible CDS. The default minimum is 150 bp including the stop. Quality scores are heuristics. Apply existing votes to their matching audit and protect confirmed IDs before starting a new run. The view command cannot recover base-level depth from old binned plots.
+
+## Review in v1.3
+
+RNA tracks share the visible vertical scale by default. Double-click to zoom, drag to pan, and hold Ctrl while scrolling up to zoom out or down to zoom in. The yellow guide remains at the last coordinate. Votes advance to the next untouched pending item by default. Switch this off to remain on the current locus.
+
+New runs flag shorter in-frame CDS suffixes on unchanged exons when the original passes QC. These candidates require a decision even if coverage improves. [Two illustrated failure cases](review-cases.md) explain why an internal start and a crossing UTR were reconsidered. Cases use anonymized coordinates and project-specific historical scores.

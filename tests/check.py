@@ -6,7 +6,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
 from annocheck.triage import route
-from annocheck.engine import snap_ends, conservative_checks
+from annocheck.engine import internal_start, snap_ends, conservative_checks
 from annocheck.__main__ import preview
 from annocheck.core import rc, longest, phases, qc, gff, readref, size, tsv
 
@@ -14,6 +14,18 @@ py = sys.executable
 
 
 class TestPlant(unittest.TestCase):
+    def test_internal_start(self):
+        e = [[1, 100], [201, 400]]
+        t = dict(s="+", e=e, c=[[11, 100], [201, 380]])
+        self.assertTrue(internal_start(t, e, [[201, 380]]))
+        self.assertFalse(internal_start(t, e, [[202, 380]]))
+        self.assertFalse(internal_start(t, e, [[201, 377]]))
+        self.assertFalse(internal_start(t, [[201, 400]], [[201, 380]]))
+        self.assertFalse(internal_start(t, e, t["c"]))
+        t["s"] = "-"
+        self.assertTrue(internal_start(t, e, [[11, 100], [201, 350]]))
+        self.assertFalse(internal_start(t, e, [[201, 380]]))
+
     def test_unchanged_neighbor(self):
         from annocheck.__main__ import duplicate_cds
 
