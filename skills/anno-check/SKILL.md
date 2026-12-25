@@ -7,6 +7,18 @@ description: "Audit plant nuclear gene annotations (GFF3, GSAman GxfDb, RNA-seq 
 
 Use the user's language. Separate already accepted operations, proposals needing review, and unchanged models. Preserve the supplied reference and existing annotations.
 
+## Current workflow, v1.4
+
+Prefer recheck and settle for whole-genome re-evaluation. Read references/recheck.md for the exact command, scores, gates and limitations. Use the original RefAnno as --gff and the previous reviewed annotation as --draft. Do not freeze previously confirmed models. Preserve archived deletions unless the user explicitly restores them. Use raw RNA and aligned FLNC evidence together, keep tissues separate, and examine both ends. No expression does not authorize a deletion.
+
+Open coverage.html and read scores.tsv alongside candidates.tsv. Review priority and ownership groups first, then alternatives. Report all group counts separately. The page shows the fixed original, current review and candidate or previous draft, with permanent neighbour genes and coverage. Select the displayed structure explicitly. Use settle with the matching audit, unchanged input hashes and exported run-matched TSV. Notes never imply adoption. A failed score does not prove the original is right. Complex parents remain unchanged by this exporter.
+
+The score is a heuristic with CDS/exon/UTR weights 65/23/12. Exact coding splice has the largest CDS component. A supported original coding exon turning entirely into UTR triggers a rescue comparison. Neither a longer CDS nor same strand alone authorizes a merge. New overlaps from joint edits are rejected. The CLI is deterministic and does not train an AI model from reviewer notes automatically. The agent can interpret notes and improve code with tests under user authorization.
+
+## Legacy audit compatibility
+
+The guidance below applies to run/apply/view and their old audit.json schema. New recheck.json uses the current protocol above, which has no --protect option.
+
 ## Choose the starting point
 
 - Report the four groups separately. Start with priority.tsv, then sample.tsv by evidence source and retain.tsv for original QC or weak candidates. Always state full pending and automatic counts separately. Read triage.tsv alongside operations.tsv. A retain suggestion is still pending. Never mark a group as accepted or rejected just to clear the queue.

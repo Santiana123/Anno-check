@@ -1,3 +1,5 @@
+> v1.4 的 recheck / settle 使用[新流程判据](recheck.md)。本页下文记录旧 run / apply / view，权重与队列不可混用。
+
 # 如何理解 Anno-check 的判据
 
 适用对象为使用标准遗传密码的植物核基因组。输入为一套相同坐标系的 FASTA、GFF3 和已排序并索引的 BAM。软件读取 DNA 参考进行预测，不包含从原始 FASTQ 比对、BLAT、从头组装或蛋白同源验证。GSAman 对照采用导出 GFF3 或含 GXF 表的 SQLite。数据库中缺少某个 ID 不会触发删除。

@@ -1,0 +1,334 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@@NAME@@ · RefAnno 与复核稿 | Anno-check</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172f43;--muted:#597084;--teal:#007667;--line:#dae4ea;--tint:#e7f6f1}
+body{margin:0;color:var(--ink);background:#f2f5f8;font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+header,.row,nav,.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{background:#102b3f;color:white;padding:12px 24px;min-height:66px}
+header b{font-size:21px;letter-spacing:-.5px}header span{color:#c0d2de;font-size:13px}
+#name{border-left:1px solid #476075;padding-left:16px;margin-left:6px}
+.grow{flex:1}
+button,input,select{font:inherit;color:inherit;border:1px solid #cfdbe2;background:white;border-radius:7px;padding:6px 12px;max-width:100%;min-width:0}
+button,select,summary,tr[data-j]{cursor:pointer}
+button{font-weight:550;transition:background .12s}
+button:hover:not(:disabled),tr[data-j]:hover{background:#eff6f9;border-color:#88a5b7}
+button:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:3px solid #efb440;outline-offset:1px}
+button.go,button.go:hover:not(:disabled){background:var(--teal);border-color:var(--teal);color:white}
+header button{background:none;border-color:#526a79;color:white}
+header .go,header .go:hover:not(:disabled){background:#91e5cc;color:#123c3e;border-color:#91e5cc}
+header button:hover:not(:disabled){color:var(--ink)}
+main{display:grid;grid-template-columns:265px minmax(0,1fr);height:calc(100dvh - 66px)}
+aside{background:white;overflow:auto;padding:18px 14px;border-right:1px solid var(--line)}
+aside>strong{display:block;color:var(--muted);font-size:12px;letter-spacing:1.5px;margin:0 6px 10px}
+aside input,aside select{width:100%;margin-bottom:8px;font-size:13px}
+aside input{background:#f6f8fa}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.filters select{padding:6px}
+#tiers{margin-bottom:16px;display:grid;gap:2px}
+#tiers button,#list button{border:0;width:100%;text-align:left;background:white;padding:8px 11px;font-size:14px}
+#tiers button{display:flex;justify-content:space-between}
+#tiers button b{font-size:12px;background:#edf2f6;padding:1px 8px;border-radius:10px}
+#tiers button[aria-pressed=true],#list button.go{background:var(--tint);color:#006856}
+#tiers button[aria-pressed=true] b{background:var(--teal);color:white}
+#list button{border-left:3px solid transparent;overflow-wrap:anywhere;margin:2px 0}
+#list button.go{border-left-color:var(--teal)}
+#list small{margin-top:2px;font-weight:400}
+#list{border-top:1px solid var(--line);padding-top:9px;margin-top:6px}
+section{overflow:auto;padding:18px 22px 40px}
+article,nav{padding:16px 20px;background:white;border-radius:12px;border:1px solid var(--line);margin:0 auto 12px;max-width:1700px}
+#intro{background:none;padding:0 3px 2px;border:0}
+#tierNote{font-size:13px;color:var(--muted);margin-top:6px}
+#tierNote strong,summary,a{color:var(--teal)}
+#note{color:#375162;font-size:14px;margin:5px 0 0}
+#note:empty,#tierNote:empty{display:none}
+h2,h3,p{margin:0}h2{font-size:24px;letter-spacing:-.4px}h3{font-size:15px}
+.pill{padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;background:var(--tint);color:var(--teal)}
+.warn,#message{background:#fff1d8;color:#894909}
+#message{padding:6px 24px}#message:empty{display:none}
+small,.sub,#qnote,.legend{color:var(--muted);font-size:12px}small{display:block}
+#cross{font-family:Consolas,monospace;color:#875600}
+#plot{width:100%;display:block;min-width:740px;cursor:crosshair;touch-action:pan-y;user-select:none}
+#plot.moving{cursor:grabbing}
+.scroll{overflow:auto}
+#options{max-width:min(300px,100%);font-weight:600;color:var(--teal)}
+#metrics{display:flex;gap:12px 28px;flex-wrap:wrap;margin:14px 0 10px;padding:10px 14px;background:#f4f8fa;border-radius:8px}
+#metrics span{color:var(--muted);font-size:13px}
+#metrics b{font-size:16px;color:var(--ink);margin-left:8px}
+.legend{gap:16px;padding-top:8px}
+.legend i{display:inline-block;background:#336697;width:19px;height:10px;margin-right:5px;vertical-align:middle}
+.legend i.thin{height:4px}.legend label{cursor:pointer}.legend input{vertical-align:middle;accent-color:var(--teal)}
+nav{position:sticky;bottom:0;z-index:2;padding:12px 16px;box-shadow:0 4px 14px #1b476110}
+#memo{flex:1;min-width:120px}#tip{width:100%}
+details{margin-top:10px}details input{width:100%;margin-bottom:6px;font:13px monospace}
+table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:13px;text-align:right;margin:10px 0}
+th,td{padding:8px 10px;border-bottom:1px solid #e1eaef}
+th{color:#50677a;background:#f4f7fa;font-weight:500}th:first-child,td:first-child{text-align:left}
+tr.active{background:var(--tint);color:#005f56}#pic{width:100%}
+@media(max-width:940px){main{grid-template-columns:1fr;height:auto}aside{max-height:240px}#tiers{grid-template-columns:1fr 1fr}section{padding:10px;overflow:visible}article,nav{padding:12px}header{padding:10px}#name,#tip{display:none}h2{font-size:19px}nav{gap:5px}button{padding:6px 9px}#metrics{gap:6px 12px}}
+#around{position:sticky;top:-1px;background:#f9fcfc;z-index:3;border:1px solid #cee1df;border-radius:10px;padding:7px 13px;margin:0 auto 8px;max-width:1700px;box-shadow:0 2px 8px #1b464812}
+#around .adj{display:grid;grid-template-columns:minmax(175px,22%) 1fr minmax(176px,24%);gap:9px;align-items:center;font-size:12px;color:#355369;min-height:21px}
+.adj svg{width:100%;height:17px}.adj .alert{color:#aa3f12;font-weight:600}.adj .data{text-align:right}#around .central{font-weight:700;color:#007663}
+#around .adj span{overflow-wrap:anywhere}#around .adj .label{font-variant-numeric:tabular-nums}
+#why{font-size:13px;color:#075b55;padding:6px 0}#metrics{gap:5px 14px}#metrics span{white-space:nowrap}
+#intro{padding:12px 17px}#flagDrop{color:#994813;border-color:#edc49c}#note{margin:6px 0 0}#note:empty{display:none}
+@media(max-width:940px){#around{top:0}#around .adj{font-size:11px;grid-template-columns:150px 1fr 126px;gap:4px}}
+#defer{color:#804a0b;background:#fff7df;border-color:#d6b669}#tiers button{padding:5px 9px}#tiers{margin-bottom:8px}#note{color:#714707}#tierNote{margin-top:3px}#message:not(:empty){background:#fdf4dd;color:#784700}#around{top:0}
+@media(min-width:941px){section{padding:10px 18px 32px}#plot{max-height:clamp(263px,calc(100dvh - 574px),490px)}#intro,article{padding:9px 14px;margin-bottom:7px}#metrics{padding:6px 10px;margin:6px 0}#why{padding:2px 0}#around{margin-bottom:6px;padding:4px 12px}nav{padding:9px 15px}#tip{margin:0}}
+#tiers button[data-tier=noted] b{background:#fff0cb;color:#7a4a05}#tiers button[data-tier=recheck] b{background:#d6f1e7;color:#096756}
+nav{position:static}#plot{max-height:none;min-width:700px;touch-action:pan-y}
+#around{max-height:148px;overflow:auto}#around .adj{grid-template-columns:minmax(195px,20%) 1fr minmax(170px,24%)}
+#around .label{cursor:pointer;padding:1px 0;border:0;text-align:left;color:inherit;font-weight:inherit;background:none}
+#around .label:hover{text-decoration:underline}
+#panel{scrollbar-gutter:stable}header{padding:10px 18px}
+#readout{font-size:12px;color:#455f76;font-family:Consolas,"Microsoft YaHei";min-height:18px}
+#metrics b{font-size:14px}#metrics{gap:6px 20px}#list button{padding:6px 9px}
+#list small{font-size:12px}#navpage{display:flex;align-items:center;justify-content:space-between}
+#around .central{color:#007866}#around .adj{line-height:1.4}#intro{margin-bottom:6px}
+#name{color:#deecf5}#scope{font-size:12px;color:#55717e;line-height:1.75}
+#location{font-size:14px}.row{gap:8px}summary{font-weight:550}
+#coords p{overflow-wrap:anywhere;padding:5px 0;font-size:13px}#stats{color:#597084;font-size:12px}
+#tiers button{padding:4px 9px}#status{white-space:nowrap}
+#plot text{font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-size:12px}
+#plot .label{font-weight:600}#tiers button:hover{background:#edf8f6}
+#memo{font-size:13px}#page{font-size:12px}#result{padding:10px 20px}
+#kind{width:100%}aside{padding:12px}#tierNote{margin:0}
+#list{margin-top:4px;padding-top:4px}#note{font-size:12px}
+#call{font-size:12px;color:#006856}#call:empty{display:none}
+@media(max-width:940px){aside{max-height:210px}#around .adj{grid-template-columns:175px 1fr 135px}#progress{display:none}#around{max-height:115px}#plot{min-width:685px}}
+</style>
+<header><svg width="34" height="31" viewBox="0 0 34 31" aria-hidden="true"><path d="M2 8H31M2 22H31" stroke="#8dacc0" stroke-width="2"/><path d="M3 8h9m4 0h5m4 0h6M3 22h5m4 0h6" stroke="#90ebd1" stroke-width="9"/><path d="m21 22 4 4 8-10" fill="none" stroke="white" stroke-width="3"/></svg><b>Anno-check</b><span id="name">@@NAME@@　/　RefAnno 与复核稿</span><div class="grow"></div><span id="progress">正在读取本地覆盖数据…</span><button id="export" class="go">导出复核表</button></header>
+<div id="message"></div>
+<main><aside><strong>结构对照</strong>
+<input id="query" placeholder="搜索全库 ID，完整或部分 ID" autocomplete="off">
+<div id="tiers"></div>
+<select id="kind" aria-label="筛选染色体"><option value="">全部染色体</option></select>
+<div id="navpage"><button id="back">‹</button><span id="page"></span><button id="more">›</button></div>
+<div id="list"></div></aside>
+<section id="panel">
+<article id="intro"><div class="row"><h2 id="title"></h2><span id="status" class="pill"></span><span id="index" class="sub"></span><span class="grow"></span><button id="prev">← 上一项</button><button id="next">下一项 →</button></div>
+<p id="note"></p></article>
+<div id="around" aria-label="上下游复核稿邻基因"></div>
+<article><div class="row"><h3 id="location"></h3><span id="cross"></span><span class="grow"></span><button id="five">5′ 端</button><button id="three">3′ 端</button><button id="minus">−</button><button id="plus">＋</button><button id="fit">全景</button></div>
+<div id="metrics"></div><div class="scroll"><table id="scores"></table></div>
+<div class="scroll"><svg id="plot" role="img" aria-label="正负链 FLNC 和分组织 RNA 覆盖与结构"></svg></div>
+<div id="readout"></div>
+<div class="legend"><span><i></i>CDS</span><span><i class="thin"></i>UTR</span><span>箭头表示转录方向</span><label><input id="common" type="checkbox" checked> RNA 共用纵轴</label><span id="axis"></span><span class="grow"></span>双击居中放大 · 拖动平移 · Ctrl + 滚轮缩放</div>
+</article>
+<nav><button id="ok" class="go">确认复核稿</button><button id="candidate">采用候选</button><button id="old">建议用 RefAnno</button><input id="memo" placeholder="补充意见，仅保存在本机"><button id="defer">已备注</button><button id="undo">撤销</button><label><input id="advance" type="checkbox" checked> 自动下一项</label><span id="call"></span></nav>
+<article><details id="coordbox"><summary>查看 RefAnno 与复核稿的外显子、CDS 坐标</summary><div id="coords"></div></details>
+<details id="splicebox"><summary id="junction"></summary><div class="scroll"><table id="edges"></table></div></details>
+<details><summary>覆盖数据与复核说明</summary>
+<p id="scope">固定基准为原始 RefAnno。绿色为本轮复核稿，橙色为候选或上轮结构。上下游基因常驻显示，点击名称可跳转。粗条为 CDS，细条为 UTR，箭头表示方向。<br>FLNC 分正负链，RNA 按组织分别绘制。每窗口最多 1,800 格，显示格内平均深度，放大保持原分箱。剪接表显示精确连接的 RNA 比对片段数。阴影标出复核稿 CDS。<br>综合分由 CDS 65%、外显子 23%、UTR 12% 组成，无 UTR 时重新归一化。CDS 内剪接项权重 46%，完整公式见随附方法文档。分数用于排序，不代表正确率。无表达不能据此删除基因。<br>意见仅存本机，导出后交回处理，当前页面不会直接修改 GFF3。</p></details></article></section></main>
+<script type="application/json" id="records">[@@ROWS@@]</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),text=(id,v)=>$(id).textContent=v,fmt=n=>n.toLocaleString('en-US'),el=(p,t,v,c)=>{const e=document.createElement(t);if(v!=null)e.textContent=v;if(c)e.className=c;p.append(e);return e};
+const rows=JSON.parse($('records').textContent),by=new Map(rows.map(r=>[r.id,r])),main=r=>r.f||r.o, start=m=>m.e[0][0],end=m=>m.e.at(-1)[1],sz=a=>a.reduce((s,[x,y])=>s+y-x+1,0),bp=m=>m?sz(m.c):'—',arrow=m=>m.s==='+'?'→':'←';
+$('records').remove();
+const run='@@RUN@@',rna=@@LABELS@@,storage='anno-check:recheck:'+run;
+let votes={},active='优先复核',pool=[],page=0,r,tracks,lo,hi,focusBase,drag,request=0,neighbors=[],L=123,W=1000,R=985,dx=1,frame=0;
+try{votes=JSON.parse(localStorage.getItem(storage)||'{}')}catch{}
+const third=t=>t.act==='自动调整'?t.v:t.candidate;
+const overlap=(a,b)=>{let ov=0;for(const [x,y] of a)for(const [u,v] of b)ov+=Math.max(0,Math.min(y,v)-Math.max(x,u)+1);return ov};
+const saved=()=>{try{localStorage.setItem(storage,JSON.stringify(votes))}catch{text('message','浏览器无法保存本地意见，请导出复核表。')}};
+const groups={'优先复核':t=>t.act==='优先复核','自动调整':t=>t.act==='自动调整','归属核对':t=>t.act==='归属核对','备选':t=>t.act==='备选','变化合计':t=>t.kind!=='结构一致','UTR 调整':t=>t.kind==='UTR 调整','CDS 调整':t=>t.kind==='CDS 调整','新增':t=>!t.o,'已移出':t=>!t.f,'结构一致':t=>t.kind==='结构一致','同向外显子重叠':t=>t.clash,'上轮暂缓':t=>t.act==='defer','本次已备注':t=>votes[t.id]?.d==='已备注','全部记录':()=>true};
+for(const t of rows)t.clash=!!t.f&&t.nb.some(i=>{let v=by.get(i)?.f;return v&& t.f.s===v.s&&overlap(t.f.e,v.e)>0});
+for(let k of new Set(rows.map(t=>main(t).ch)))el($('kind'),'option',k);
+const changed=rows.filter(groups['变化合计']).length;
+text('progress','复核稿 '+fmt(rows.filter(t=>t.f).length)+' 条　·　相对 RefAnno 变化 '+changed+' 条');
+const pagesize=40;
+function filter(prefer){
+ let q=$('query').value.trim().toLowerCase(),ch=$('kind').value;
+ let base=rows.filter(t=>(!ch||main(t).ch===ch)&&(!q||t.id.toLowerCase().includes(q)));
+ $('tiers').replaceChildren();
+ for(const [name,match] of Object.entries(groups)){
+  const btn=el($('tiers'),'button',name);btn.dataset.tier=name;btn.setAttribute('aria-pressed',name===active);
+  el(btn,'b',fmt(base.filter(match).length));btn.onclick=()=>{active=name;filter()}
+ }
+ pool=base.filter(groups[active]);
+ if(!pool.length){request++;r=null;tracks=null;$('panel').hidden=true;text('message','没有匹配的记录，可以切换分组或清空搜索。');page=0;list();return}
+ text('message','');$('panel').hidden=false;
+ show(pool.find(t=>t.id===prefer)||pool.find(t=>t.id.toLowerCase()===q)||pool[0])
+}
+function list(){
+ const p=Math.ceil(pool.length/pagesize);
+ text('page',p?(page+1)+' / '+p+' 页 · '+fmt(pool.length)+' 条':'0 条');$('back').disabled=!page;$('more').disabled=page+1>=p;
+ $('list').replaceChildren();
+ for(const t of pool.slice(page*pagesize,(page+1)*pagesize)){
+  const btn=el($('list'),'button',t.id,t===r?'go':'');
+  el(btn,'small',main(t).ch+' '+arrow(main(t))+'　'+t.kind+(votes[t.id]?.d?' · '+votes[t.id].d:''));
+  btn.onclick=()=>show(t)
+ }
+}
+$('back').onclick=()=>{page--;list()};$('more').onclick=()=>{page++;list()};
+function jump(i){active='全部记录';$('query').value=$('kind').value='';filter(i)}
+$('query').oninput=()=>{active='全部记录';$('kind').value='';filter()};$('kind').onchange=()=>filter();
+function move(n){if(pool.length)show(pool[(pool.indexOf(r)+n+pool.length)%pool.length])}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+document.onkeydown=e=>{if(!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1)}};
+async function unpack(t){
+ const bytes=Uint8Array.from(atob(t.p),s=>s.charCodeAt(0));
+ const data=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+ const span=t.hi-t.lo+1,n=Math.min(span,1800),N=(rna.length+2)*n,w=data.length/N;
+ if(![1,2,4].includes(w))throw Error('分箱长度错误');
+ const x=Array.from({length:n+1},(_,i)=>t.lo+Math.floor(i*span/n));
+ const ys=Array.from({length:rna.length+2},(_,k)=>{
+ let prev=0;return Array.from({length:n},(_,i)=>{
+ const p=i+k*n;let z=data[p];for(let j=1;j<w;j++)z|=data[p+j*N]<<(8*j);
+ prev+=(z>>>1)^-(z&1);return prev/(x[i+1]-x[i])})
+ });return {x,ys}
+}
+async function show(t){
+ const tok=++request;
+ r=t;tracks=null;drag=null;focusBase=null;lo=t.lo;hi=t.hi;
+ const at=pool.indexOf(r);page=Math.floor(at/pagesize);list();
+ text('title',r.id);text('index',fmt(at+1)+' / '+fmt(pool.length));text('status',r.kind);
+ $('status').className='pill'+(!r.f?' warn':'');
+ text('note',r.act+'　'+(r.note||''));$('candidate').hidden=!third(r);$('candidate').textContent=r.act==='自动调整'?'保留上轮':'采用候选';
+ plot.classList.remove('moving');$('memo').value=votes[r.id]?.note||'';text('call',votes[r.id]?.d||'');$('old').hidden=!r.o;
+ $('coordbox').open=$('splicebox').open=false;$('panel').scrollTop=0;
+ const current=$('list').querySelector('.go');if(current&&innerWidth>940){let a=current.getBoundingClientRect(),b=$('list').parentElement.getBoundingClientRect();if(a.bottom>b.bottom||a.top<b.top)current.closest('aside').scrollTop+=a.bottom>b.bottom?a.bottom-b.bottom:a.top-b.top}
+ neighbors=r.nb.map(i=>({...by.get(i).f,id:i}));
+ fields();$('plot').replaceChildren();text('readout','');text('message','');
+ try{const data=await unpack(t);if(tok!==request)return;tracks=data;draw()}
+ catch(err){if(tok===request)text('message','覆盖轨道读取失败，请用新版 Chrome 或 Edge 打开。'+err.message);console.error(err)}
+}
+function fields(){
+ const o=r.o,f=r.f,m=main(r),box=$('metrics');box.replaceChildren();
+ const metric=(k,v)=>el(el(box,'span',k),'b',v);
+ metric('RefAnno CDS',o?bp(o)+' bp':'无模型');metric('复核稿 CDS',f?bp(f)+' bp':'已移出');
+ metric('外显子',(o?.e.length??'—')+' → '+(f?.e.length??'—'));
+ if(o&&f&&o.s===f.s){let a=start(o)-start(f),b=end(f)-end(o);if(m.s==='-')[a,b]=[b,a];const delta=x=>(x>0?'+':'')+x+' bp';metric('5′ 边界',delta(a));metric('3′ 边界',delta(b))}
+ if(r.clash)metric('同向重叠','见邻基因');
+ const sc=$('scores');sc.replaceChildren();const sh=el(sc,'tr');for(const h of ['结构','CDS bp','编码区剪接分','全部剪接分','CDS 分','综合分','跨 CDS FLNC','CDS 峰覆盖','外显子峰覆盖'])el(sh,'th',h);
+ for(const [k,vals] of (r.scores||[]).entries()){if(!vals.length)continue;const tr=el(sc,'tr');el(tr,'td',['RefAnno','上轮','候选'][k]);for(const [j,x] of vals.entries())el(tr,'td',typeof x==='number'&&![0,5].includes(j)?x.toFixed(2):x)}
+ const coords=$('coords');coords.replaceChildren();for(const [label,v] of [['RefAnno',o],['复核稿',f],[r.act==='自动调整'?'上轮':'候选',third(r)]]){
+  el(coords,'b',label+(v?' '+arrow(v):'　无模型'));if(v)for(const [k,a] of [['外显子',v.e],['CDS',v.c]])el(coords,'p',k+'　'+a.map(q=>q.join('–')).join('，'))
+ }
+ const table=$('edges');table.replaceChildren();const head=el(table,'tr');
+ for(const v of ['左外显子末 → 右外显子首','归属','合计',...rna])el(head,'th',v);
+ text('junction','RNA-Seq 剪接支持 · '+r.j.length+' 处连接');
+ const has=(m,s,x,y)=>m&&m.s===s&&m.e.some((e,i)=>e[1]===x&&m.e[i+1]?.[0]===y);
+ for(const [s,x,y,...counts] of r.j){
+  const tr=el(table,'tr');let label=[['RefAnno',o],['复核稿',f],['对照',third(r)]].filter(([k,m])=>has(m,s,x,y)).map(x=>x[0]).join(' / ');
+  if(label==='复核稿')tr.className='active';
+  for(const v of [fmt(x)+' → '+fmt(y)+' ('+s+')',label,counts.reduce((s,x)=>s+x,0),...counts])el(tr,'td',v)
+ }
+ if(!r.j.length)el(el(table,'tr'),'td','单外显子，无剪接连接。')
+}
+const node=(p,tag,attrs,v)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,z] of Object.entries(attrs))n.setAttribute(k,z);if(v!=null)n.textContent=v;p.append(n);return n};
+function around(){
+ const box=$('around');box.replaceChildren();const m=main(r),rows=[...neighbors,m].sort((a,b)=>start(a)-start(b)),a=Math.min(r.lo,...rows.map(start)),b=Math.max(r.hi,...rows.map(end)),X=x=>900*(x-a)/(b+1-a);
+ for(const n of rows){
+  const home=n===m,ov=home?0:overlap(n.e,m.e),same=n.s===m.s,gap=Math.max(0,start(n)-end(m)-1,start(m)-end(n)-1),side=home?'当前':start(n)<=end(m)&&end(n)>=start(m)?'邻近':(end(n)<start(m))===(m.s==='+')?'上游':'下游';
+  const row=el(box,'div',null,'adj'+(home?' central':'')),c=home?(r.f?'#008573':'#38599c'):ov&&same?'#ac5325':n.s==='-'?'#85528f':'#4c6a93';
+  const title=el(row,home?'span':'button',side+'　'+(home?r.id:n.id)+' '+arrow(n),'label');
+  if(!home)title.onclick=()=>jump(n.id);
+  row.title=fmt(start(n))+' – '+fmt(end(n))+' · CDS '+bp(n)+' bp'+(home?'':' · 点击基因名跳转');
+  const svg=node(row,'svg',{viewBox:'0 0 900 18',preserveAspectRatio:'none'});
+  const bar=(x,y,h,fill=c,id='')=>node(svg,'rect',{x:X(x),y:(18-h)/2,height:h,width:Math.max(2,X(y+1)-X(x)),fill,class:id});
+  bar(lo,hi,18,'#d6ece7','viewport');bar(start(n),end(n),2);for(const p of n.e)bar(...p,7);for(const p of n.c)bar(...p,14);
+  el(row,'span',home?(r.f?'复核稿':'移出前')+' · CDS '+bp(n)+' bp':(same?'同向':'反向')+' · '+(ov?'外显子重叠 '+fmt(ov)+' bp':gap?'间距 '+fmt(gap)+' bp':'外显子无重叠'),'data'+(ov&&same?' alert':''))
+ }
+}
+const plot=$('plot'),names=['FLNC + →','FLNC − ←',...rna],blue='#36599d',green='#008573',pos=x=>L+(x-lo)*dx;
+function draw(){
+ if(!tracks)return;
+ const {x,ys}=tracks,m=main(r);
+ around();
+ const other=neighbors.filter(n=>end(n)>=lo&&start(n)<=hi);
+ W=plot.clientWidth||1050;R=W-12;L=W<850?106:127;dx=(R-L)/(hi-lo+1);
+ const step=Math.round(Math.min(57,Math.max(32,(innerHeight-552-27*other.length-21*Math.max(0,neighbors.length-2))/names.length))),bottom=27+step*names.length,H=bottom+114+other.length*27;
+ plot.style.height=H+'px';plot.setAttribute('viewBox','0 0 '+W+' '+H);plot.replaceChildren();
+ text('location',m.ch+' · '+(m.s==='-'?'负链 ←':'正链 →')+'　'+fmt(lo)+' – '+fmt(hi));
+ const path=(d,stroke,w=1,fill='none')=>node(plot,'path',{d,stroke,'stroke-width':w,fill});
+ const txt=(a,b,t,fill='#41627a',anchor='start',cls='')=>node(plot,'text',{x:a,y:b,fill,'text-anchor':anchor,class:cls},t);
+ const bar=(a,b,y,height,fill,opacity=1)=>{
+  if(b<lo||a>hi)return;
+  let xx=pos(Math.max(a,lo));
+  return node(plot,'rect',{x:xx,y,width:Math.max(1,pos(Math.min(hi,b)+1)-xx),height,fill,opacity})
+ };
+ const ticks=Math.min(8,Math.floor((R-L)/122));
+ for(let i=0;i<=ticks;i++){
+  const p=Math.round(lo+i*(hi-lo)/ticks);
+  txt(pos(p),15,fmt(p),'#41627a',!i?'start':i===ticks?'end':'middle');
+  path('M'+pos(p)+' 22V'+(H-5),'#e1ebef')
+ }
+ for(const [a,b] of r.f?.c||[])bar(a,b,21,bottom-17,'#0a9879',.105);
+ let i=0,j=x.length-1;while(x[i+1]<=lo)i++;while(x[j-1]>hi)j--;
+ const tops=ys.map(arr=>Math.max(...arr.slice(i,j))),common=$('common').checked,ceiling=Math.max(1,...tops.slice(2));
+ text('axis',common?'RNA 可见上限 '+Number(ceiling.toFixed(1)):'各组织独立缩放');
+ ys.forEach((arr,k)=>{
+  const y=bottom-(names.length-1-k)*step,scale=k<2?Math.max(1,tops[0],tops[1]):common?ceiling:Math.max(1,tops[k]);
+  const c=k===0?'#8174b9':k===1?'#bd7046':'#699cb7';
+  txt(0,y-8,names[k],k<2?c:'#325777');txt(L-8,y-8,Number(tops[k].toFixed(1)),undefined,'end');
+  let d='M'+L+' '+y,prev=-1;
+  for(let z=i;z<j;z++){
+   const h=Math.round((step-6)*arr[z]/scale*10)/10;
+   if(h===prev)continue;
+   d+='H'+Math.max(L,pos(x[z])).toFixed(2)+'V'+(y-h).toFixed(1);prev=h
+  }
+  path(d+'H'+R+'V'+y+'Z','none',0,c);path('M'+L+' '+y+'H'+R,'#d2e0e8')
+ });
+ for(const [n,y,c,label] of [[r.o,bottom+28,blue,'RefAnno'],[r.f,bottom+60,green,'复核稿'],[third(r),bottom+92,'#b46925',r.act==='自动调整'?'上轮':'候选'],...other.map((n,k)=>[n,bottom+122+k*27,'#936237',n.id.replace(/^SunUp/,'').replace(/\.mrna1$/,'')])]){
+  const t=txt(0,y+4,label+(n?' '+arrow(n):''),c,'start','label');
+  if(t.getComputedTextLength()>L-5){t.setAttribute('textLength',L-5);t.setAttribute('lengthAdjust','spacingAndGlyphs')}
+  if(!n){txt(L+8,y+4,label==='复核稿'?'已从复核稿移出':'RefAnno 无此模型','#946126');continue}
+  bar(start(n),end(n),y-.8,1.6,c);
+  for(const e of n.e)bar(...e,y-4,8,c);
+  for(const e of n.c)bar(...e,y-9,18,c);
+  const sign=n.s==='-'?-1:1;
+  for(let z=Math.max(L,pos(start(n)))+6;z<Math.min(R,pos(end(n)+1))-3;z+=31){
+   const p=lo+(z-L)/dx;
+   path('M'+(z-2*sign)+' '+(y-2.8)+'l'+(4*sign)+' 2.8l'+(-4*sign)+' 2.8',n.e.some(([a,b])=>a<=p&&p<b+1)?'white':c,1.55)
+  }
+ }
+ node(plot,'path',{id:'guide',d:'M0 20V'+(H-2),stroke:'#eba700','stroke-width':1.8,'stroke-dasharray':'5 3','pointer-events':'none'});
+ mark(focusBase??Math.floor((lo+hi)/2))
+}
+function mark(p){
+ if(!tracks||!$('guide'))return;
+ focusBase=Math.max(lo,Math.min(hi,p));
+ $('guide').setAttribute('transform','translate('+pos(focusBase)+',0)');text('cross',fmt(focusBase)+' bp');
+ const {x,ys}=tracks;let k=Math.ceil((focusBase-r.lo+1)*(x.length-1)/(r.hi-r.lo+1))-1;
+ text('readout','区间均深　'+fmt(x[k])+'–'+fmt(x[k+1]-1)+' bp　　'+ys.map((a,i)=>names[i].replace(/[←→]/g,'')+' '+Number(a[k].toFixed(1))).join('　 '))
+}
+function zoom(factor,center=(lo+hi)/2){
+ if(!tracks)return;
+ const w=Math.min(r.hi-r.lo,Math.max(80,Math.round((hi-lo)*factor)));
+ lo=Math.max(r.lo,Math.min(r.hi-w,Math.round(center-w/2)));hi=lo+w;focusBase=Math.round(center);draw()
+}
+function edge(five){
+ if(!r)return;
+ const right=(main(r).s==='-')===five,points=[r.f,r.o,third(r)].filter(Boolean).map(right?end:start);
+ zoom((Math.max(...points)-Math.min(...points)+660)/(hi-lo),points.reduce((a,b)=>a+b)/points.length)
+}
+$('five').onclick=()=>edge(true);$('three').onclick=()=>edge(false);$('plus').onclick=()=>zoom(.5);$('minus').onclick=()=>zoom(2);$('fit').onclick=()=>zoom(1e8,(r.lo+r.hi)/2);
+$('common').onchange=draw;
+const coord=e=>Math.floor(lo+(e.clientX-plot.getBoundingClientRect().left-L)/dx);
+plot.ondblclick=e=>zoom(.5,coord(e));
+plot.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoom(e.deltaY<0?1.35:1/1.35,coord(e))}},{passive:false});
+plot.onpointerdown=e=>{if(e.button!==0||!tracks)return;drag={x:e.clientX,lo};plot.setPointerCapture(e.pointerId);plot.classList.add('moving')};
+function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw)}
+plot.onpointermove=e=>{if(!tracks)return;if(drag){let w=hi-lo;lo=Math.max(r.lo,Math.min(r.hi-w,drag.lo-Math.round((e.clientX-drag.x)/dx)));hi=lo+w;schedule()}mark(coord(e))};
+plot.onlostpointercapture=plot.onpointerup=plot.onpointercancel=()=>{drag=null;plot.classList.remove('moving')};
+window.addEventListener('resize',schedule);
+$('memo').oninput=()=>{votes[r.id]={...votes[r.id],note:$('memo').value};saved()};
+function vote(d){
+ const note=$('memo').value.trim();if(d==='已备注'&&!note){$('memo').focus();text('call','请先填写意见');return}
+ if(d)votes[r.id]={note,d};else{delete votes[r.id];$('memo').value=''}
+ saved();text('call',d);list();
+ document.querySelector('[data-tier="本次已备注"] b').textContent=rows.filter(t=>(!$('kind').value||main(t).ch===$('kind').value)&&t.id.toLowerCase().includes($('query').value.trim().toLowerCase())&&groups['本次已备注'](t)).length;
+ if(active==='本次已备注'&&d!=='已备注'){filter();return}
+ if(d&&$('advance').checked&&pool.length>1)move(1)
+}
+$('candidate').onclick=()=>vote(r.act==='自动调整'?'保留上轮':'采用候选');$('ok').onclick=()=>vote('确认复核稿');$('old').onclick=()=>vote('建议用 RefAnno');$('defer').onclick=()=>vote('已备注');$('undo').onclick=()=>vote('');
+$('export').onclick=()=>{
+ const lines=['run\tid\tchange\tdecision\tnotes'];
+ for(const t of rows)if(votes[t.id]?.d||votes[t.id]?.note)lines.push([run,t.id,t.kind,votes[t.id].d||'草稿',(votes[t.id].note||'').replace(/[\t\n\r]/g,' ').replace(/^[=+@-]/,"'$&")].join('\t'));
+ let a=document.createElement('a');a.download='Anno-check.recheck.notes.tsv';a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n')],{type:'text/tab-separated-values;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2500)
+};
+if(!rows.some(groups[active]))active='全部记录';filter()
+</script></html>

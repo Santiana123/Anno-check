@@ -1,3 +1,5 @@
+> Current recheck/settle protocol and formulas are in [recheck.md](recheck.md). The commands below preserve legacy audit compatibility.
+
 # Run and review protocol
 
 Start from a new directory for each run. Substitute the actual skill directory for SKILL. With a checked-out project, the same commands are available through python -m annocheck.

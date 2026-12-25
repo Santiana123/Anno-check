@@ -1,3 +1,5 @@
+> v1.4 adds `recheck` and `settle`, using the same packaged rules as the final SunUp review. Every current model is evaluated against the immutable original RefAnno. Pass a previously reviewed GFF3 with `--draft`. Open coverage.html for strand-separated FLNC, tissue RNA, permanent neighbours and visible splice/CDS/total scores. Total weights are CDS 65%, exon 23%, UTR 12%, with absent terms renormalized. RNA junction evidence leads structure selection. This is a local repair workflow, with explicit overlap triage and original-CDS checks, without automatic arbitrary gene reconstruction, strand flips or gene deletion. Existing overlaps can remain. See [the complete current method and commands](recheck.md). The sections below describe the legacy commands.
+
 # Anno-check
 
 A Linux command line and an optional Codex skill for plant gene model review. Use matching nuclear reference FASTA, GFF3, indexed coordinate-sorted RNA-seq BAMs and an oriented FLNC BAM. The review page works offline. Labels are in Chinese. Python 3.11+ is required.
@@ -36,7 +38,7 @@ The skill installer copies the engine and instructions to your local Codex skill
 
 ## Comparing models in v1.2
 
-Fresh runs add quality.tsv and libraries.tsv. Compare the original and all options over the same locus. Exon precision uses total exonic length. Local recall uses all peak bases across that interval, which can include neighbouring transcripts. Per-track F1, coding coverage, splice continuity and exact junction support contribute 55, 30, 8 and 7 parts to the score, renormalized for missing terms. The FLNC weight reaches 50% at P90 depth 5 when both modalities are active. Eligible tissues split the remainder. Check added bases separately to catch UTR inflation. Near the top score, prefer the longest eligible CDS. The default minimum is 150 bp including the stop. Quality scores are heuristics. Apply existing votes to their matching audit and protect confirmed IDs before starting a new run. The view command cannot recover base-level depth from old binned plots.
+Fresh runs add quality.tsv and libraries.tsv. Compare the original and all options over the same locus. Exon precision uses total exonic length. Local recall uses all peak bases across that interval, which can include neighbouring transcripts. Per-track F1, coding coverage, splice continuity and exact junction support contribute 55, 30, 8 and 7 parts to the score, renormalized for missing terms. The FLNC weight reaches 50% at P90 depth 5 when both modalities are active. Eligible tissues split the remainder. Check added bases separately to catch UTR inflation. Near the top score, prefer the longest eligible CDS. The default minimum is 150 bp including the stop. Quality scores are heuristics. Apply old votes to their matching audit and pass the resulting GFF3 as --draft to recheck. Do not freeze past decisions in recheck. The view command cannot recover base-level depth from old binned plots.
 
 ## Review in v1.3
 

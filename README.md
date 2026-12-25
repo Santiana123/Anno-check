@@ -2,11 +2,49 @@
 
 **用 RNA-seq 和 Iso-Seq 证据批量审核植物基因结构。** Linux 命令行生成校正后的 GFF3、逐位点证据表和离线审核页。可选的 Codex Skill 使用同一套程序，能解释证据冲突、协助手调外显子，并把人工决定应用到注释。
 
-[下载 v1.3.0](https://github.com/Santiana123/Anno-check/releases/tag/v1.3.0) · [快速安装](#快速安装) · [反复误判案例](docs/review-cases.md) · [真实案例](#四个真实案例) · [数据与判据](docs/methods.md) · [安装 Skill](#安装-skill) · [English guide](docs/english.md)
+[下载 v1.4.0](https://github.com/Santiana123/Anno-check/releases/tag/v1.4.0) · [快速安装](#快速安装) · [反复误判案例](docs/review-cases.md) · [真实案例](#四个真实案例) · [数据与判据](docs/methods.md) · [安装 Skill](#安装-skill) · [English guide](docs/english.md)
 
 ![Anno-check 人工审核界面，显示七组 RNA 覆盖、FLNC、前后结构及精确剪接支持](docs/images/review.png)
 
 蓝色为对照，绿色为当前模型。粗块表示 CDS，细块表示 UTR。RNA 轨道默认共用纵轴。取消勾选可以分别缩放各组织。左侧显示可见区间的分箱峰值。图中案例来自实际审核，坐标已平移，样本和基因已匿名。下方的运行示例使用独立合成数据。
+
+## 最新推荐流程
+
+![固定 RefAnno、候选、评分和常驻邻基因，使用合成数据](docs/images/recheck.png)
+
+v1.4.0 整理了 SunUp 终审所用的双端 UTR、原 CDS 回查和重叠避让规则，并提供 `recheck / settle`。软件和 Skill 包含相同源码。AU9 使用同一套规则重新检查，结果先输出复核稿。
+
+```bash
+anno-check recheck --ref genome.fa --gff original.RefAnno.gff3 \
+  --draft previous.reviewed.gff3 --iso flnc.bam \
+  --rna leaf=leaf.bam --rna flower=flower.bam --out audit-v14
+anno-check settle --ref genome.fa --gff original.RefAnno.gff3 \
+  --draft previous.reviewed.gff3 --audit audit-v14/recheck.json \
+  --decisions Anno-check.recheck.notes.tsv --out curated-v14
+```
+
+首次运行可省略 `--draft`。打开 `audit-v14/coverage.html` 复核。页面常驻邻基因，分别显示 RefAnno、复核稿和新候选或上轮结构。精确 RNA 剪接计数、编码剪接分、CDS 分与综合分并列显示。黄色线常驻，双击放大、拖动平移、Ctrl 加滚轮向上缩小及向下放大。普通滚轮滚动页面。采用候选后自动下一项，可关闭自动跳转。
+
+**RNA 剪接与覆盖主导结构，FLNC 辅助端点和长内含子。综合分由 CDS 65%、外显子 23%、UTR 12% 组成。** 全部模型重查，历史确认不形成永久锁。原 CDS 受支持时优先检查其保留程度，异常可提出回查或替代。无表达不能作为删基因的理由。新流程不接受 `--protect`。评分是经验指标，不能解释为正确率。
+
+[完整判据、权重、门槛与已知限制](docs/recheck.md)。同向重叠按 CDS–CDS、UTR–CDS 和外显子分别列出。自动联合调整产生新冲突会回退，复杂归属留给人工。该程序进行局部修补，不自动解决全部重叠或重建所有复杂结构。
+
+### 从合成数据开始
+
+安装见下方快速安装。仓库内的演示可验证新流程，无需外部数据。
+
+```bash
+python tests/demo.py demo-v14
+anno-check recheck --ref demo-v14/ref.fa --gff demo-v14/genes.gff3 \
+  --iso demo-v14/iso.bam --rna leaf=demo-v14/leaf.bam \
+  --rna flower=demo-v14/flower.bam --out example-v14
+python tests/check.py
+python tests/recheck.py
+```
+
+## 旧审计与案例
+
+下面保留 v1.0–1.3 的命令和评分说明，供已有 `audit.json` 使用。旧 `view` 仅重建旧审计页面。重新评估请运行上述 `recheck`，原始 RefAnno 作为 `--gff`，旧审核稿作为 `--draft`。不同运行的意见表不能直接互换。
 
 ## 反复校正后，哪里还容易出错？
 
@@ -22,7 +60,7 @@ v1.2 的新运行会将原注释与每条候选并排比较。先看**外显子�
 
 ![合成示例中原模型与候选的覆盖分母和组织证据](docs/images/quality.png)
 
-[评分、分流和已知限制](docs/methods.md#逐碱基比较)。旧审计没有逐碱基统计，需从 BAM 重新运行才能使用新评分。更新前先导出投票，用原审计应用，再将已确认的 ID 放入保护名单。不同运行之间方案编号可能变化。
+[评分、分流和已知限制](docs/methods.md#逐碱基比较)。旧审计没有逐碱基统计，需从 BAM 重新运行才能使用新评分。更新前先导出投票并用匹配的原审计应用，新流程使用所得 GFF3 作为 draft，不冻结历史决定。不同运行之间方案编号可能变化。
 
 ## 已经有旧版结果？直接更新审核页
 

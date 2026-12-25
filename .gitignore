@@ -14,4 +14,5 @@ dist/
 *.log
 *.html
 !annocheck/review.html
+!annocheck/coverage.html
 .ruff_cache/

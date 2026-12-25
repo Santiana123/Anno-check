@@ -278,12 +278,14 @@ def export(out, doc, ref, loaded, votes):
             [
                 r["id"],
                 r["t"]["ch"],
-                "写出候选重叠"
-                if r["id"] in conflicts
-                else "|".join(
-                    r["flags"] + (r["models"][0]["issues"] if r["models"] else [])
-                )
-                or "manual check",
+                (
+                    "写出候选重叠"
+                    if r["id"] in conflicts
+                    else "|".join(
+                        r["flags"] + (r["models"][0]["issues"] if r["models"] else [])
+                    )
+                    or "manual check"
+                ),
             ]
             for r in pending
         ],
@@ -333,11 +335,11 @@ def run(opt, ref, loaded, analyzer=None):
             [
                 [
                     i,
-                    "manual_only"
-                    if i not in models
-                    else "absent_manual"
-                    if i not in edits
-                    else "changed",
+                    (
+                        "manual_only"
+                        if i not in models
+                        else "absent_manual" if i not in edits else "changed"
+                    ),
                     *[
                         fmt(pool.get(i, {}).get(key, []))
                         for key in ("e", "c")
@@ -478,6 +480,24 @@ def main():
         a.add_argument("--" + k, action="store_true")
     b.add_argument("--audit", type=Path, required=True)
     b.add_argument("--decisions", type=Path, required=True)
+    recheck = commands.add_parser(
+        "recheck", help="reassess every model against fixed RefAnno with coverage HTML"
+    )
+    settle = commands.add_parser(
+        "settle", help="apply coverage-page decisions to a recheck audit"
+    )
+    for q in (recheck, settle):
+        for k in ("ref", "gff", "out"):
+            q.add_argument("--" + k, type=Path, required=True)
+        q.add_argument("--draft", type=Path)
+    recheck.add_argument("--iso", type=Path, required=True)
+    recheck.add_argument("--rna", action="append", required=True, metavar="TISSUE=BAM")
+    recheck.add_argument("--name", default="Anno-check")
+    for k, v in dict(mapq=20, anchor=8, threads=1).items():
+        recheck.add_argument("--" + k, type=int, default=v)
+    recheck.add_argument("--flip-iso", action="store_true")
+    settle.add_argument("--audit", type=Path, required=True)
+    settle.add_argument("--decisions", type=Path, required=True)
     opt = p.parse_args()
     if opt.cmd == "run":
         require(
@@ -506,6 +526,18 @@ def main():
         return
     ref = readref(opt.ref)
     loaded = gff(opt.gff, ref)
+    if opt.cmd in ("recheck", "settle"):
+        from . import genome
+
+        if opt.cmd == "recheck":
+            require(
+                0 <= opt.mapq <= 255 and opt.anchor > 0 and opt.threads > 0,
+                "invalid BAM settings",
+            )
+            genome.run(opt, ref, loaded)
+        else:
+            genome.settle(opt, ref, loaded)
+        return
     if opt.cmd == "run":
         run(opt, ref, loaded)
     else:
