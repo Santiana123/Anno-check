@@ -148,6 +148,12 @@ def assess(ref, T, A, cov, fl, sp):
                 total = (0.65 * cds + 0.23 * exon + 0.12 * (utr or 0)) / (
                     1 if utr != None else 0.88
                 )
+                # A well-supported in-frame CDS extension must not lose to the
+                # unchanged model only because a few complete FLNC molecules
+                # stop short. Keep splice and coverage as gates, then apply a
+                # small CDS-length tie-break against the fixed RefAnno CDS.
+                if bp > refbp and cc is not None and hit >= 0.95:
+                    total = min(1.0, total + 0.10 * (bp / refbp - 1.0))
                 return dict(
                     e=E,
                     c=C,

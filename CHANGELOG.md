@@ -1,4 +1,11 @@
 # Changes
+## 1.4.1
+
+- Reused the SunUp-style final review interface for fixed-RefAnno recheck.
+- Separated pending review from optional suggestions and historical records, with candidate 1 shown explicitly.
+- Kept permanent neighbours, strand arrows, dual-end UTR checks, RNA-led splice evidence and score summaries in the coverage page.
+- Added the AU9 final review log and changed documentation image links to raw GitHub URLs so images render from the repository page.
+
 
 ## 1.4.0
 

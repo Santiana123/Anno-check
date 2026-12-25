@@ -26,7 +26,7 @@ aside input,aside select{width:100%;margin-bottom:8px;font-size:13px}
 aside input{background:#f6f8fa}
 .filters{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .filters select{padding:6px}
-#tiers{margin-bottom:16px;display:grid;gap:2px}
+#tiers{margin-bottom:16px;display:grid;gap:2px}#summaryBox{padding:10px 12px;margin:3px 0 10px;background:#e9f6f1;color:#145b4e;border-radius:9px;font-size:12px}#summaryBox b{display:block;font-size:15px}
 #tiers button,#list button{border:0;width:100%;text-align:left;background:white;padding:8px 11px;font-size:14px}
 #tiers button{display:flex;justify-content:space-between}
 #tiers button b{font-size:12px;background:#edf2f6;padding:1px 8px;border-radius:10px}
@@ -100,7 +100,7 @@ nav{position:static}#plot{max-height:none;min-width:700px;touch-action:pan-y}
 </style>
 <header><svg width="34" height="31" viewBox="0 0 34 31" aria-hidden="true"><path d="M2 8H31M2 22H31" stroke="#8dacc0" stroke-width="2"/><path d="M3 8h9m4 0h5m4 0h6M3 22h5m4 0h6" stroke="#90ebd1" stroke-width="9"/><path d="m21 22 4 4 8-10" fill="none" stroke="white" stroke-width="3"/></svg><b>Anno-check</b><span id="name">@@NAME@@　/　RefAnno 与复核稿</span><div class="grow"></div><span id="progress">正在读取本地覆盖数据…</span><button id="export" class="go">导出复核表</button></header>
 <div id="message"></div>
-<main><aside><strong>结构对照</strong>
+<main><aside><strong>审核导航</strong><div id="summaryBox"></div>
 <input id="query" placeholder="搜索全库 ID，完整或部分 ID" autocomplete="off">
 <div id="tiers"></div>
 <select id="kind" aria-label="筛选染色体"><option value="">全部染色体</option></select>
@@ -130,10 +130,10 @@ $('records').remove();
 const run='@@RUN@@',rna=@@LABELS@@,storage='anno-check:recheck:'+run;
 let votes={},active='优先复核',pool=[],page=0,r,tracks,lo,hi,focusBase,drag,request=0,neighbors=[],L=123,W=1000,R=985,dx=1,frame=0;
 try{votes=JSON.parse(localStorage.getItem(storage)||'{}')}catch{}
-const third=t=>t.act==='自动调整'?t.v:t.candidate;
+const sameModel=(a,b)=>!!a&&!!b&&JSON.stringify(a)===JSON.stringify(b);const candidateList=t=>Array.isArray(t.candidates)&&t.candidates.length?t.candidates:(t.candidate?[t.candidate]:[]);const candidateForReview=t=>candidateList(t).filter(v=>!sameModel(v,t.f)&&!sameModel(v,t.o));const localDone=t=>!!votes[t.id]?.d;const third=t=>candidateForReview(t)[0]||null;
 const overlap=(a,b)=>{let ov=0;for(const [x,y] of a)for(const [u,v] of b)ov+=Math.max(0,Math.min(y,v)-Math.max(x,u)+1);return ov};
 const saved=()=>{try{localStorage.setItem(storage,JSON.stringify(votes))}catch{text('message','浏览器无法保存本地意见，请导出复核表。')}};
-const groups={'优先复核':t=>t.act==='优先复核','自动调整':t=>t.act==='自动调整','归属核对':t=>t.act==='归属核对','备选':t=>t.act==='备选','变化合计':t=>t.kind!=='结构一致','UTR 调整':t=>t.kind==='UTR 调整','CDS 调整':t=>t.kind==='CDS 调整','新增':t=>!t.o,'已移出':t=>!t.f,'结构一致':t=>t.kind==='结构一致','同向外显子重叠':t=>t.clash,'上轮暂缓':t=>t.act==='defer','本次已备注':t=>votes[t.id]?.d==='已备注','全部记录':()=>true};
+const pending=t=>!!t.pending_reason&&!localDone(t);const groups={'待复核':pending,'可选建议':t=>t.act==='新增建议'&&candidateForReview(t).length&&!localDone(t),'其他候选（未纳入审核）':t=>t.act==='备选'&&candidateForReview(t).length&&!localDone(t),'归属参考（可选）':t=>t.act==='归属核对','已处理记录':t=>!!t.review_history,'全部记录':()=>true};active='待复核';const sb=$('summaryBox');el(sb,'b','待复核 '+rows.filter(pending).length+' 项');el(sb,'div','可选建议 '+rows.filter(t=>t.act==='新增建议'&&candidateForReview(t).length&&!localDone(t)).length+' 项');el(sb,'div','当前稿已写入 GFF3 · RefAnno 是固定原始注释 · 候选 1 尚未写入');
 for(const t of rows)t.clash=!!t.f&&t.nb.some(i=>{let v=by.get(i)?.f;return v&& t.f.s===v.s&&overlap(t.f.e,v.e)>0});
 for(let k of new Set(rows.map(t=>main(t).ch)))el($('kind'),'option',k);
 const changed=rows.filter(groups['变化合计']).length;
@@ -158,7 +158,7 @@ function list(){
  $('list').replaceChildren();
  for(const t of pool.slice(page*pagesize,(page+1)*pagesize)){
   const btn=el($('list'),'button',t.id,t===r?'go':'');
-  el(btn,'small',main(t).ch+' '+arrow(main(t))+'　'+t.kind+(votes[t.id]?.d?' · '+votes[t.id].d:''));
+  el(btn,'small',main(t).ch+' '+arrow(main(t))+'　'+t.act+(votes[t.id]?.d?' · 已选择':''));
   btn.onclick=()=>show(t)
  }
 }
@@ -186,7 +186,7 @@ async function show(t){
  const at=pool.indexOf(r);page=Math.floor(at/pagesize);list();
  text('title',r.id);text('index',fmt(at+1)+' / '+fmt(pool.length));text('status',r.kind);
  $('status').className='pill'+(!r.f?' warn':'');
- text('note',r.act+'　'+(r.note||''));$('candidate').hidden=!third(r);$('candidate').textContent=r.act==='自动调整'?'保留上轮':'采用候选';
+ text('note',r.act+'　'+(r.note||''));$('candidate').hidden=!third(r);$('candidate').textContent='采用候选 1';
  plot.classList.remove('moving');$('memo').value=votes[r.id]?.note||'';text('call',votes[r.id]?.d||'');$('old').hidden=!r.o;
  $('coordbox').open=$('splicebox').open=false;$('panel').scrollTop=0;
  const current=$('list').querySelector('.go');if(current&&innerWidth>940){let a=current.getBoundingClientRect(),b=$('list').parentElement.getBoundingClientRect();if(a.bottom>b.bottom||a.top<b.top)current.closest('aside').scrollTop+=a.bottom>b.bottom?a.bottom-b.bottom:a.top-b.top}
@@ -321,7 +321,7 @@ function vote(d){
  if(d)votes[r.id]={note,d};else{delete votes[r.id];$('memo').value=''}
  saved();text('call',d);list();
  document.querySelector('[data-tier="本次已备注"] b').textContent=rows.filter(t=>(!$('kind').value||main(t).ch===$('kind').value)&&t.id.toLowerCase().includes($('query').value.trim().toLowerCase())&&groups['本次已备注'](t)).length;
- if(active==='本次已备注'&&d!=='已备注'){filter();return}
+ if(active==='待复核'||active==='可选建议'||active==='其他候选（未纳入审核）'){filter();return}
  if(d&&$('advance').checked&&pool.length>1)move(1)
 }
 $('candidate').onclick=()=>vote(r.act==='自动调整'?'保留上轮':'采用候选');$('ok').onclick=()=>vote('确认复核稿');$('old').onclick=()=>vote('建议用 RefAnno');$('defer').onclick=()=>vote('已备注');$('undo').onclick=()=>vote('');

@@ -4,15 +4,15 @@
 
 [下载 v1.4.0](https://github.com/Santiana123/Anno-check/releases/tag/v1.4.0) · [快速安装](#快速安装) · [反复误判案例](docs/review-cases.md) · [真实案例](#四个真实案例) · [数据与判据](docs/methods.md) · [安装 Skill](#安装-skill) · [English guide](docs/english.md)
 
-![Anno-check 人工审核界面，显示七组 RNA 覆盖、FLNC、前后结构及精确剪接支持](docs/images/review.png)
+![Anno-check 人工审核界面，显示七组 RNA 覆盖、FLNC、前后结构及精确剪接支持](https://raw.githubusercontent.com/Santiana123/Anno-check/main/docs/images/review.png)
 
 蓝色为对照，绿色为当前模型。粗块表示 CDS，细块表示 UTR。RNA 轨道默认共用纵轴。取消勾选可以分别缩放各组织。左侧显示可见区间的分箱峰值。图中案例来自实际审核，坐标已平移，样本和基因已匿名。下方的运行示例使用独立合成数据。
 
 ## 最新推荐流程
 
-![固定 RefAnno、候选、评分和常驻邻基因，使用合成数据](docs/images/recheck.png)
+![固定 RefAnno、候选、评分和常驻邻基因，使用合成数据](https://raw.githubusercontent.com/Santiana123/Anno-check/main/docs/images/recheck.png)
 
-v1.4.0 整理了 SunUp 终审所用的双端 UTR、原 CDS 回查和重叠避让规则，并提供 `recheck / settle`。软件和 Skill 包含相同源码。AU9 使用同一套规则重新检查，结果先输出复核稿。
+v1.4.1 整理了 SunUp 终审所用的双端 UTR、原 CDS 回查和重叠避让规则，并提供 `recheck / settle`。软件和 Skill 包含相同源码。AU9 使用同一套规则重新检查，结果先输出复核稿。
 
 ```bash
 anno-check recheck --ref genome.fa --gff original.RefAnno.gff3 \
@@ -27,7 +27,7 @@ anno-check settle --ref genome.fa --gff original.RefAnno.gff3 \
 
 **RNA 剪接与覆盖主导结构，FLNC 辅助端点和长内含子。综合分由 CDS 65%、外显子 23%、UTR 12% 组成。** 全部模型重查，历史确认不形成永久锁。原 CDS 受支持时优先检查其保留程度，异常可提出回查或替代。无表达不能作为删基因的理由。新流程不接受 `--protect`。评分是经验指标，不能解释为正确率。
 
-[完整判据、权重、门槛与已知限制](docs/recheck.md)。同向重叠按 CDS–CDS、UTR–CDS 和外显子分别列出。自动联合调整产生新冲突会回退，复杂归属留给人工。该程序进行局部修补，不自动解决全部重叠或重建所有复杂结构。
+[完整判据、权重、门槛与已知限制](docs/recheck.md) · [AU9 终稿审核日志](docs/AU9-final-review-log.md)。同向重叠按 CDS–CDS、UTR–CDS 和外显子分别列出。自动联合调整产生新冲突会回退，复杂归属留给人工。该程序进行局部修补，不自动解决全部重叠或重建所有复杂结构。
 
 ### 从合成数据开始
 
@@ -50,7 +50,7 @@ python tests/recheck.py
 
 **同一条剪接链，短 CDS 却得了更高的分。** 一个负链案例的 11 个外显子和终止位点完全相同。把起点移到内部，CDS 从 1,404 bp 变成 558 bp，部分弱连接也随之退出编码区评分。新版将这种同框截短单列提示，留给人工判断。
 
-![同框内部起始导致 CDS 截短，蓝色为旧候选，绿色为核定的完整读框](docs/images/internal-start.png)
+![同框内部起始导致 CDS 截短，蓝色为旧候选，绿色为核定的完整读框](https://raw.githubusercontent.com/Santiana123/Anno-check/main/docs/images/internal-start.png)
 
 另一个案例中，同一个 1,842 bp CDS 后面多挂了 5 个外显子。把邻基因一起放进窗口后，两个模型可以分别保留。[查看两例的判据、原始计数和边界图](docs/review-cases.md)。
 
@@ -58,7 +58,7 @@ python tests/recheck.py
 
 v1.2 的新运行会将原注释与每条候选并排比较。先看**外显子命中率和局部峰召回率**。前者低，常见于多画了一段低覆盖 UTR。后者低，需要检查漏掉的外显子、邻基因或其他异构体。再展开逐组织计数，核对新增区、CDS 和剪接两侧的深度。Iso-Seq 覆盖充分时与 RNA-seq 各占一半，浅测序时自动降低 Iso-Seq 权重。只有相近且通过初筛的结构才优先比较 CDS 长度。
 
-![合成示例中原模型与候选的覆盖分母和组织证据](docs/images/quality.png)
+![合成示例中原模型与候选的覆盖分母和组织证据](https://raw.githubusercontent.com/Santiana123/Anno-check/main/docs/images/quality.png)
 
 [评分、分流和已知限制](docs/methods.md#逐碱基比较)。旧审计没有逐碱基统计，需从 BAM 重新运行才能使用新评分。更新前先导出投票并用匹配的原审计应用，新流程使用所得 GFF3 作为 draft，不冻结历史决定。不同运行之间方案编号可能变化。
 
@@ -81,7 +81,7 @@ anno-check view --audit audit/audit.json --out rebuilt
 
 后三组相加等于本轮全部未决项。分组不替用户投票。明确指定保护的 ID 在 scan.tsv 单列。详见[分组和保守模式](docs/methods.md#四级分流与保守模式)。
 
-![新版分组导航与剪接证据，使用合成示例](docs/images/triage.png)
+![新版分组导航与剪接证据，使用合成示例](https://raw.githubusercontent.com/Santiana123/Anno-check/main/docs/images/triage.png)
 
 ## 快速安装
 
@@ -162,25 +162,25 @@ apply 校验运行编号、输入文件摘要、父子层级、坐标、CDS 连�
 
 正链 3′ 端向右延长 69 bp。1,278 条 FLNC 具有相同剪接链，其中 161 条到达新右端。CDS 仍为 2,784 bp。看蓝绿两条轨道的最右端。
 
-![UTR 延长前后](docs/images/utr.png)
+![UTR 延长前后](https://raw.githubusercontent.com/Santiana123/Anno-check/main/docs/images/utr.png)
 
 ### 2　UTR 剪接
 
 两端的 UTR 增加了剪接结构。60 条长读支持所选整链，54 条覆盖完整 CDS。1,830 bp 编码区不变。
 
-![UTR 剪接前后](docs/images/splice.png)
+![UTR 剪接前后](https://raw.githubusercontent.com/Santiana123/Anno-check/main/docs/images/splice.png)
 
 ### 3　负链 CDS 延长
 
 按负链拼接后重找起始密码子。CDS 从 1,485 bp 延至 1,707 bp，增加 222 bp，保留原终止位置。注意负链 5′ 端朝右。
 
-![负链 CDS 延长](docs/images/cds.png)
+![负链 CDS 延长](https://raw.githubusercontent.com/Santiana123/Anno-check/main/docs/images/cds.png)
 
 ### 4　更长读框为什么被退回
 
 12 条 FLNC 具有相同剪接链，只有 1 条真正跨过外延段中的 234 bp 读框。审核者退回到 147 bp 模型，按本项目 150 bp 下限归档。该例说明需要分别统计整链、端点与跨 CDS 支持。
 
-![越界方案与退回模型](docs/images/boundary.png)
+![越界方案与退回模型](https://raw.githubusercontent.com/Santiana123/Anno-check/main/docs/images/boundary.png)
 
 这些图记录了人工选择与真实覆盖情况。命令行的独立启发式规则不能保证复现所有人工判断。参数、局限和建议验证方式见 [方法说明](docs/methods.md)。
 

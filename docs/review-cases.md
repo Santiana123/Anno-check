@@ -6,7 +6,7 @@
 
 ## A　为什么更短的读框得分反而更高？
 
-![同一组外显子和终止位点上的两种起始选择](images/internal-start.png)
+![同一组外显子和终止位点上的两种起始选择](https://raw.githubusercontent.com/Santiana123/Anno-check/main/docs/images/internal-start.png)
 
 这个负链转录本有 11 个外显子。沿基因组从左到右，十个连接的 RNA 片段数依次为 22、19、34、31、14、7、4、4、11、10。两种方案共用全部连接。
 
@@ -26,7 +26,7 @@
 
 ## B　CDS 没变，为什么还要收回五个外显子？
 
-![跨过局部覆盖变化的 UTR 与保留编码区的边界](images/utr-crossing.png)
+![跨过局部覆盖变化的 UTR 与保留编码区的边界](https://raw.githubusercontent.com/Santiana123/Anno-check/main/docs/images/utr-crossing.png)
 
 正链候选把远端 5 个片段都接进了 3′ UTR。右侧确实有峰，邻近的同向模型也覆盖了该区域。审核时把两个模型放在同一窗口，比较连接和整链支持。
 

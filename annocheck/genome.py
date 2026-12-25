@@ -60,8 +60,21 @@ def choose(T, A, result, prior, simple):
         if rec["risk"] or any(v[2] or v[3] or v[4] for v in linked.get(i, ())):
             queue = "归属核对"
         if m:
-            queue = "自动调整" if rec["auto"] else "备选"
-            if not rec["auto"] and (
+            # Candidate 1 is the default for a single, evidence-supported
+            # alternative. Keep locus conflicts, risk rescues and ambiguous
+            # alternatives in the human queue.
+            safe_candidate1 = bool(
+                not rec["risk"]
+                and not any(v[2] or v[3] or v[4] for v in linked.get(i, ()))
+                and i in simple
+                and rec.get("choices", 0) == 1
+                and m["kind"] in ("同框延长", "双端核验", "端部剪接支持", "UTR 剪接修补")
+                and m.get("peak", 0) >= 0.90
+                and m.get("prec", 0) >= 0.85
+                and m.get("cdsScore", 0) >= b.get("cdsScore", 0) - 0.5
+            )
+            queue = "自动调整" if rec["auto"] or safe_candidate1 else "备选"
+            if not (rec["auto"] or safe_candidate1) and (
                 m["kind"] in ("同向 UTR 避让", "原外显子重算", "原编码连接冲突")
                 or rec["risk"]
                 or m["kind"] == "UTR 剪接修补"
