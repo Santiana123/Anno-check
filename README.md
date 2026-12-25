@@ -2,7 +2,7 @@
 
 **用 RNA-seq 和 Iso-Seq 证据批量审核植物基因结构。** Linux 命令行生成校正后的 GFF3、逐位点证据表和离线审核页。可选的 Codex Skill 使用同一套程序，能解释证据冲突、协助手调外显子，并把人工决定应用到注释。
 
-[下载 v1.4.0](https://github.com/Santiana123/Anno-check/releases/tag/v1.4.0) · [快速安装](#快速安装) · [反复误判案例](docs/review-cases.md) · [真实案例](#四个真实案例) · [数据与判据](docs/methods.md) · [安装 Skill](#安装-skill) · [English guide](docs/english.md)
+[下载当前版本](https://github.com/Santiana123/Anno-check/archive/refs/heads/main.zip) · [快速安装](#快速安装) · [反复误判案例](docs/review-cases.md) · [真实案例](#四个真实案例) · [数据与判据](docs/methods.md) · [安装 Skill](#安装-skill) · [English guide](docs/english.md)
 
 ![Anno-check 人工审核界面，显示七组 RNA 覆盖、FLNC、前后结构及精确剪接支持](https://raw.githubusercontent.com/Santiana123/Anno-check/main/docs/images/review.png)
 
